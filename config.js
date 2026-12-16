@@ -108,7 +108,7 @@ function mapCCtoAbsenteismoBucket(ccAtuacao, funcao) {
 
 /**
  * Motor de Cálculo Automático de Escala (4x2 e 5x2) + Férias
- * Retorna: 'FER' | 'FOL' | 'PREVISTO'
+ * Retorna: 'FER' | 'FG' | 'PREVISTO'
  */
 function calcularStatusPrevisto(colab, dataAlvoIso) {
   if (!colab || !dataAlvoIso) return "PREVISTO";
@@ -132,7 +132,7 @@ function calcularStatusPrevisto(colab, dataAlvoIso) {
       const pos = ((diff % cicloTotal) + cicloTotal) % cicloTotal;
       // pos === 0 -> 2º dia de folga; pos === (cicloTotal - 1) -> 1º dia de folga
       if (pos === 0 || pos >= dTrab + 1) {
-        return "FOL";
+        return "FG";
       }
       return "PREVISTO";
     }
@@ -147,9 +147,9 @@ function calcularStatusPrevisto(colab, dataAlvoIso) {
       const planDay = jsDay + 1; // 1=Dom..7=Sab
       if (dFolga === 2) {
         const prevDay = planDay === 1 ? 7 : planDay - 1;
-        if (String(planDay) === diaSemRaw || String(prevDay) === diaSemRaw) return "FOL";
+        if (String(planDay) === diaSemRaw || String(prevDay) === diaSemRaw) return "FG";
       } else if (String(planDay) === diaSemRaw) {
-        return "FOL";
+        return "FG";
       }
     }
   }
