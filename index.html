@@ -57,7 +57,7 @@
         </div>
         <div>
           <p class="text-[11px] font-extrabold uppercase tracking-widest text-[#00959e]">Gestão Operacional</p>
-          <h1 class="text-base sm:text-lg font-extrabold text-[#003c49]">Controle de Frequência & Absenteísmo Diário</h1>
+          <h1 class="text-base sm:text-lg font-extrabold text-[#003c49]">Controle de Frequência & Absenteísmo</h1>
         </div>
       </div>
 
@@ -78,7 +78,7 @@
     <div class="border-t border-slate-200 bg-[#f8fafa] px-4">
       <div class="mx-auto flex max-w-[1440px] gap-6 overflow-x-auto text-xs font-extrabold">
         <button type="button" data-view="resumo" class="view-tab border-b-2 border-[#e8621c] py-3 text-[#003c49]">
-          📊 Dashboard & Absenteísmo Diário
+          📊 Dashboard & Absenteísmo
         </button>
         <button type="button" data-view="mapa" class="view-tab border-b-2 border-transparent py-3 text-slate-500 hover:text-[#003c49] transition">
           🗓️ Mapa de Frequência Mensal (4x2 / 5x2)
@@ -92,12 +92,17 @@
 
   <main class="mx-auto max-w-[1440px] space-y-5 p-4">
 
-    <!-- FILTROS GLOBAIS -->
+    <!-- FILTROS GLOBAIS POR PERÍODO -->
     <section class="rounded-2xl border border-[#d5dedb] bg-white p-4 shadow-sm">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7">
         <label class="text-xs font-bold text-[#003c49]">
-          Data de Referência
-          <input id="filter-date" type="date" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#00959e] focus:outline-none">
+          Data Inicial
+          <input id="filter-date-start" type="date" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#00959e] focus:outline-none">
+        </label>
+
+        <label class="text-xs font-bold text-[#003c49]">
+          Data Final
+          <input id="filter-date-end" type="date" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#00959e] focus:outline-none">
         </label>
 
         <label class="text-xs font-bold text-[#003c49]">
@@ -134,13 +139,23 @@
           </select>
         </label>
 
-        <div class="flex items-end gap-2">
-          <button id="btn-hoje" type="button" class="w-full rounded-xl bg-[#00959e]/15 px-3 py-2 text-xs font-extrabold text-[#003c49] hover:bg-[#00959e]/25 transition">
-            Hoje
-          </button>
-          <button id="btn-limpar" type="button" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
-            Limpar
-          </button>
+        <div class="flex flex-col justify-end gap-1.5">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-hoje" type="button" class="rounded-lg bg-[#00959e]/15 px-2 py-1.5 text-[11px] font-extrabold text-[#003c49] hover:bg-[#00959e]/25 transition">
+              Hoje
+            </button>
+            <button id="btn-semana" type="button" class="rounded-lg bg-[#00959e]/15 px-2 py-1.5 text-[11px] font-extrabold text-[#003c49] hover:bg-[#00959e]/25 transition">
+              7 Dias
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-mes" type="button" class="rounded-lg bg-[#00959e]/15 px-2 py-1.5 text-[11px] font-extrabold text-[#003c49] hover:bg-[#00959e]/25 transition">
+              Mês Atual
+            </button>
+            <button id="btn-limpar" type="button" class="rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 transition">
+              Limpar
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -153,7 +168,7 @@
       <!-- KPIs PRINCIPAIS -->
       <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#e8621c] bg-white p-4 shadow-sm">
-          <p class="text-[11px] font-bold uppercase text-slate-400">% Absenteísmo Dia</p>
+          <p id="lbl-kpi-abs" class="text-[11px] font-bold uppercase text-slate-400">% Absenteísmo</p>
           <p id="kpi-abs-pct" class="mt-1 text-2xl font-extrabold text-[#003c49]">0,00%</p>
           <p id="kpi-abs-meta" class="mt-1 text-[11px] font-semibold text-slate-500">Meta: 2,80%</p>
         </div>
@@ -165,13 +180,13 @@
         </div>
 
         <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#00959e] bg-white p-4 shadow-sm">
-          <p class="text-[11px] font-bold uppercase text-slate-400">MO Prevista Dia</p>
+          <p id="lbl-kpi-prevista" class="text-[11px] font-bold uppercase text-slate-400">MO Prevista</p>
           <p id="kpi-mo-prevista" class="mt-1 text-2xl font-extrabold text-[#00959e]">0</p>
           <p id="kpi-folgas-ferias" class="mt-1 text-[11px] font-semibold text-slate-500">Folgas: 0 · Férias: 0</p>
         </div>
 
         <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-emerald-600 bg-white p-4 shadow-sm">
-          <p class="text-[11px] font-bold uppercase text-slate-400">Presentes Reais</p>
+          <p class="text-[11px] font-bold uppercase text-slate-400">Presenças Reais</p>
           <p id="kpi-presentes" class="mt-1 text-2xl font-extrabold text-emerald-600">0</p>
           <p id="kpi-he" class="mt-1 text-[11px] font-semibold text-[#007a85]">H.E / Cobertura: 0</p>
         </div>
@@ -194,9 +209,16 @@
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Quadro Consolidado de Absenteísmo por Turno e Frente</h2>
-            <p class="text-xs text-slate-500">Cálculo automático combinando escala 4x2/5x2, férias e apontamentos diários dos líderes</p>
+            <p class="text-xs text-slate-500">Cálculo automático combinando escala 4x2/5x2, férias e apontamentos dos líderes no período selecionado</p>
           </div>
-          <span id="badge-data-quadro" class="rounded-xl border border-[#00959e]/30 bg-[#00959e]/10 px-3 py-1 text-xs font-extrabold text-[#003c49]">-</span>
+          <!-- SELETOR INTERATIVO DE PERÍODO NO TOPO DO QUADRO -->
+          <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#00959e]/40 bg-[#00959e]/10 px-3 py-1.5 text-xs font-extrabold text-[#003c49]">
+            <span>Período:</span>
+            <input id="badge-date-start" type="date" class="rounded-lg border border-[#00959e]/30 bg-white px-2 py-0.5 text-xs font-extrabold text-[#003c49] focus:border-[#00959e] focus:outline-none">
+            <span>até</span>
+            <input id="badge-date-end" type="date" class="rounded-lg border border-[#00959e]/30 bg-white px-2 py-0.5 text-xs font-extrabold text-[#003c49] focus:border-[#00959e] focus:outline-none">
+            <span id="badge-dias-count" class="ml-1 rounded-md bg-[#003c49] px-2 py-0.5 text-[10px] text-white">1 dia</span>
+          </div>
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-300">
@@ -213,7 +235,7 @@
                 <th class="border border-slate-700 px-2 py-2 text-center">Folgas</th>
                 <th class="border border-slate-700 px-2 py-2 text-center">Férias</th>
                 <th class="border border-slate-700 px-2 py-2 text-center">H.E / Cob.</th>
-                <th class="border border-slate-700 px-2 py-2 text-center font-extrabold text-[#5eead4]">MO Prev. DIA</th>
+                <th id="th-mo-prevista" class="border border-slate-700 px-2 py-2 text-center font-extrabold text-[#5eead4]">MO Prev. DIA</th>
                 <th class="border border-slate-700 px-2 py-2 text-center">Funilaria</th>
                 <th class="border border-slate-700 px-2 py-2 text-center">Prensas</th>
                 <th class="border border-slate-700 px-2 py-2 text-center">Montagem</th>
@@ -230,13 +252,13 @@
         </div>
       </section>
 
-      <!-- STATUS DE PREENCHIMENTO DOS LÍDERES + OCORRÊNCIAS DO DIA -->
+      <!-- STATUS DE PREENCHIMENTO DOS LÍDERES + OCORRÊNCIAS DO PERÍODO -->
       <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div class="rounded-2xl border border-[#d5dedb] bg-white p-4 shadow-sm">
           <div class="mb-3 flex items-center justify-between">
             <div>
               <h3 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Status de Lançamento por Líder</h3>
-              <p class="text-xs text-slate-500">Acompanhamento em tempo real dos líderes que já finalizaram a chamada do turno</p>
+              <p id="sub-status-lideres" class="text-xs text-slate-500">Acompanhamento dos fechamentos enviados pelos líderes no período</p>
             </div>
             <span class="h-2 w-2 rounded-full bg-[#00959e]"></span>
           </div>
@@ -246,8 +268,8 @@
         <div class="rounded-2xl border border-[#d5dedb] bg-white p-4 shadow-sm">
           <div class="mb-3 flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Ocorrências & Coberturas Registradas no Dia</h3>
-              <p class="text-xs text-slate-500">Detalhamento nominal de Falta Injustificada (FT), Atestado (AT), Falta Abonada (AB), Folga Aniversário (FA) e Hora Extra (HE)</p>
+              <h3 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Ocorrências & Coberturas no Período</h3>
+              <p class="text-xs text-slate-500">Detalhamento de Falta Injustificada (FT), Atestado (AT), Falta Abonada (AB), Folga Aniversário (FA) e Hora Extra (HE)</p>
             </div>
             <span class="h-2 w-2 rounded-full bg-[#e8621c]"></span>
           </div>
@@ -348,9 +370,9 @@
 
   <script>
     let colaboradores = [];
-    let registrosDia = [];
+    let registrosPeriodo = [];
     let registrosMes = [];
-    let enviosDia = [];
+    let enviosPeriodo = [];
     let parametrosContrato = [];
     let chartAreasInstance = null;
     let chartLideresInstance = null;
@@ -377,6 +399,36 @@
       return `${(Number(val || 0) * 100).toFixed(2).replace(".", ",")}%`;
     }
 
+    // Gera array de strings ISO ['YYYY-MM-DD', ...] entre startIso e endIso (inclusive)
+    function getDatesInRange(startIso, endIso) {
+      const start = parseIsoDate(startIso);
+      const end = parseIsoDate(endIso);
+      if (!start || !end) return [getTodaySaoPaulo()];
+      const list = [];
+      const cur = new Date(start.getTime());
+      let safety = 0;
+      while (cur <= end && safety < 735) {
+        list.push(toIsoDate(cur));
+        cur.setDate(cur.getDate() + 1);
+        safety++;
+      }
+      return list.length ? list : [startIso];
+    }
+
+    function syncPeriodInputs(startIso, endIso, shouldReload = true) {
+      if (startIso && endIso && endIso < startIso) {
+        endIso = startIso;
+      }
+      document.getElementById("filter-date-start").value = startIso;
+      document.getElementById("filter-date-end").value = endIso;
+      document.getElementById("badge-date-start").value = startIso;
+      document.getElementById("badge-date-end").value = endIso;
+      if (startIso) {
+        document.getElementById("mapa-mes").value = startIso.slice(0, 7);
+      }
+      if (shouldReload) loadPeriodData();
+    }
+
     // Navegação entre abas
     document.querySelectorAll(".view-tab").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -400,41 +452,69 @@
     // Inicialização
     document.addEventListener("DOMContentLoaded", async () => {
       const today = getTodaySaoPaulo();
-      document.getElementById("filter-date").value = today;
-      document.getElementById("mapa-mes").value = today.slice(0, 7);
+      syncPeriodInputs(today, today, false);
 
       await loadBaseData();
-      await loadDayData();
+      await loadPeriodData();
 
       if (supabaseClient) {
         supabaseClient
           .channel("executivo-realtime")
-          .on("postgres_changes", { event: "*", schema: "public", table: "registros_frequencia" }, loadDayData)
-          .on("postgres_changes", { event: "*", schema: "public", table: "envios_lideres" }, loadDayData)
+          .on("postgres_changes", { event: "*", schema: "public", table: "registros_frequencia" }, loadPeriodData)
+          .on("postgres_changes", { event: "*", schema: "public", table: "envios_lideres" }, loadPeriodData)
           .on("postgres_changes", { event: "*", schema: "public", table: "colaboradores" }, async () => {
             await loadBaseData();
-            await loadDayData();
+            await loadPeriodData();
           })
           .subscribe();
       }
     });
 
-    document.getElementById("filter-date").addEventListener("change", () => {
-      const d = document.getElementById("filter-date").value;
-      if (d) document.getElementById("mapa-mes").value = d.slice(0, 7);
-      loadDayData();
-    });
-    ["filter-contrato", "filter-turno", "filter-lider", "filter-cc"].forEach(id => {
-      document.getElementById(id).addEventListener("change", () => {
-        renderDashboard();
-        if (!document.getElementById("view-mapa").classList.contains("hidden")) renderMapaMensal();
-        if (!document.getElementById("view-efetivo").classList.contains("hidden")) renderTabelaEfetivo();
-      });
+    // Eventos de sincronização entre os inputs de data do filtro superior e do cabeçalho do quadro
+    document.getElementById("filter-date-start").addEventListener("change", e => {
+      const s = e.target.value;
+      const curEnd = document.getElementById("filter-date-end").value || s;
+      syncPeriodInputs(s, curEnd < s ? s : curEnd, true);
     });
 
+    document.getElementById("filter-date-end").addEventListener("change", e => {
+      const end = e.target.value;
+      const curStart = document.getElementById("filter-date-start").value || end;
+      syncPeriodInputs(end < curStart ? end : curStart, end, true);
+    });
+
+    document.getElementById("badge-date-start").addEventListener("change", e => {
+      const s = e.target.value;
+      const curEnd = document.getElementById("badge-date-end").value || s;
+      syncPeriodInputs(s, curEnd < s ? s : curEnd, true);
+    });
+
+    document.getElementById("badge-date-end").addEventListener("change", e => {
+      const end = e.target.value;
+      const curStart = document.getElementById("badge-date-start").value || end;
+      syncPeriodInputs(end < curStart ? end : curStart, end, true);
+    });
+
+    // Atalhos rápidos de período
     document.getElementById("btn-hoje").addEventListener("click", () => {
-      document.getElementById("filter-date").value = getTodaySaoPaulo();
-      loadDayData();
+      const today = getTodaySaoPaulo();
+      syncPeriodInputs(today, today, true);
+    });
+
+    document.getElementById("btn-semana").addEventListener("click", () => {
+      const todayIso = getTodaySaoPaulo();
+      const endDt = parseIsoDate(todayIso);
+      const startDt = new Date(endDt.getTime());
+      startDt.setDate(startDt.getDate() - 6);
+      syncPeriodInputs(toIsoDate(startDt), todayIso, true);
+    });
+
+    document.getElementById("btn-mes").addEventListener("click", () => {
+      const todayIso = getTodaySaoPaulo();
+      const ym = todayIso.slice(0, 7);
+      const [y, m] = ym.split("-").map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      syncPeriodInputs(`${ym}-01`, `${ym}-${String(lastDay).padStart(2, "0")}`, true);
     });
 
     document.getElementById("btn-limpar").addEventListener("click", () => {
@@ -442,7 +522,16 @@
       document.getElementById("filter-turno").value = "";
       document.getElementById("filter-lider").value = "";
       document.getElementById("filter-cc").value = "";
-      renderDashboard();
+      const today = getTodaySaoPaulo();
+      syncPeriodInputs(today, today, true);
+    });
+
+    ["filter-contrato", "filter-turno", "filter-lider", "filter-cc"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        renderDashboard();
+        if (!document.getElementById("view-mapa").classList.contains("hidden")) renderMapaMensal();
+        if (!document.getElementById("view-efetivo").classList.contains("hidden")) renderTabelaEfetivo();
+      });
     });
 
     document.getElementById("mapa-mes").addEventListener("change", loadMapaMensal);
@@ -476,17 +565,31 @@
       if (ccs.includes(curCc)) ccSel.value = curCc;
     }
 
-    async function loadDayData() {
+    async function loadPeriodData() {
       if (!supabaseClient) return;
-      const dataRef = document.getElementById("filter-date").value || getTodaySaoPaulo();
-      document.getElementById("badge-data-quadro").textContent = `Data: ${formatDatePt(dataRef)}`;
+      const today = getTodaySaoPaulo();
+      const startIso = document.getElementById("filter-date-start").value || today;
+      const endIso = document.getElementById("filter-date-end").value || startIso;
+      const dates = getDatesInRange(startIso, endIso);
+
+      document.getElementById("badge-dias-count").textContent =
+        dates.length === 1 ? "1 dia" : `${dates.length} dias`;
 
       const [regRes, envRes] = await Promise.all([
-        supabaseClient.from("registros_frequencia").select("*").eq("data_referencia", dataRef),
-        supabaseClient.from("envios_lideres").select("*").eq("data_referencia", dataRef)
+        supabaseClient
+          .from("registros_frequencia")
+          .select("*")
+          .gte("data_referencia", startIso)
+          .lte("data_referencia", endIso),
+        supabaseClient
+          .from("envios_lideres")
+          .select("*")
+          .gte("data_referencia", startIso)
+          .lte("data_referencia", endIso)
       ]);
-      registrosDia = regRes.data || [];
-      enviosDia = envRes.data || [];
+
+      registrosPeriodo = regRes.data || [];
+      enviosPeriodo = envRes.data || [];
       renderDashboard();
     }
 
@@ -514,51 +617,66 @@
       return cod;
     }
 
-    function getStatusEfetivoNoDia(colab, dataRef, regMap) {
-      const reg = regMap.get(colab.id);
+    function getStatusEfetivoNoDia(colab, dataRef, regIndex) {
+      const reg = regIndex.get(`${colab.id}_${dataRef}`);
       if (reg && reg.codigo_apontado) return normalizeCodigoLegenda(reg.codigo_apontado);
       return calcularStatusPrevisto(colab, dataRef);
     }
 
     function renderDashboard() {
-      const dataRef = document.getElementById("filter-date").value || getTodaySaoPaulo();
+      const today = getTodaySaoPaulo();
+      const startIso = document.getElementById("filter-date-start").value || today;
+      const endIso = document.getElementById("filter-date-end").value || startIso;
+      const dates = getDatesInRange(startIso, endIso);
+      const numDays = dates.length;
+
       const fContrato = document.getElementById("filter-contrato").value;
       const list = getFilteredColaboradores();
-      const regMap = new Map(registrosDia.map(r => [r.colaborador_id, r]));
+      const regIndex = new Map(registrosPeriodo.map(r => [`${r.colaborador_id}_${r.data_referencia}`, r]));
+
+      // Ajusta rótulos conforme dia único vs período acumulado
+      document.getElementById("lbl-kpi-abs").textContent =
+        numDays === 1 ? "% Absenteísmo Dia" : `% Absenteísmo (${numDays}d)`;
+      document.getElementById("lbl-kpi-prevista").textContent =
+        numDays === 1 ? "MO Prevista Dia" : `MO Prevista (${numDays}d)`;
+      document.getElementById("th-mo-prevista").textContent =
+        numDays === 1 ? "MO Prev. DIA" : "MO Prev. PERÍODO";
 
       const turnos = ["1º", "2º", "3º"];
       const linhasTurno = turnos.map(t => {
         const colabsTurno = list.filter(c => normalizeTurn(c.turno) === t);
-        const moContratual = parametrosContrato
+        const moContratualBase = parametrosContrato
           .filter(p => (!fContrato || p.contrato === fContrato) && normalizeTurn(p.turno) === t)
           .reduce((acc, p) => acc + Number(p.mo_contratual || 0), 0);
 
-        const moAtiva = colabsTurno.length;
-        const deltaMo = moAtiva - moContratual;
+        const moAtivaBase = colabsTurno.length;
+        const deltaMo = moAtivaBase - moContratualBase;
 
         let folgas = 0, ferias = 0, he = 0, previstos = 0;
         let ft = 0, at = 0, ab = 0;
         const buckets = { funilaria: 0, prensas: 0, montagem: 0, pintura: 0, pintores: 0, operadores: 0, outros: 0 };
 
-        colabsTurno.forEach(c => {
-          const st = getStatusEfetivoNoDia(c, dataRef, regMap);
-          if (st === "FG" || st === "FA") {
-            folgas++;
-          } else if (st === "FER") {
-            ferias++;
-          } else if (st === "HE") {
-            folgas++;
-            he++;
-          } else {
-            previstos++;
-            if (st === "FT" || st === "AT" || st === "AB") {
-              if (st === "FT") ft++;
-              if (st === "AT") at++;
-              if (st === "AB") ab++;
-              const b = mapCCtoAbsenteismoBucket(c.cc_atuacao, c.funcao);
-              buckets[b]++;
+        dates.forEach(dataRef => {
+          colabsTurno.forEach(c => {
+            const st = getStatusEfetivoNoDia(c, dataRef, regIndex);
+            if (st === "FG" || st === "FA") {
+              folgas++;
+            } else if (st === "FER") {
+              ferias++;
+            } else if (st === "HE") {
+              folgas++;
+              he++;
+            } else {
+              previstos++;
+              if (st === "FT" || st === "AT" || st === "AB") {
+                if (st === "FT") ft++;
+                if (st === "AT") at++;
+                if (st === "AB") ab++;
+                const b = mapCCtoAbsenteismoBucket(c.cc_atuacao, c.funcao);
+                buckets[b]++;
+              }
             }
-          }
+          });
         });
 
         const totalAbs = ft + at + ab;
@@ -566,8 +684,8 @@
 
         return {
           turno: `${t} Turno`,
-          moContratual,
-          moAtiva,
+          moContratual: moContratualBase,
+          moAtiva: moAtivaBase,
           deltaMo,
           folgas,
           ferias,
@@ -648,22 +766,33 @@
         linhasTurno.map(r => renderRow(r, false)).join("") +
         renderRow({ turno: "Total Geral", ...tot }, true);
 
-      renderLideresStatusEOcorrencias(list, dataRef, regMap);
-      renderCharts(list, dataRef, regMap);
+      renderLideresStatusEOcorrencias(list, dates);
+      renderCharts(list, dates, regIndex);
     }
 
-    function renderLideresStatusEOcorrencias(list, dataRef, regMap) {
+    function renderLideresStatusEOcorrencias(list, dates) {
       const lideresUnicos = [...new Set(list.map(c => c.lider).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-      const enviosMap = new Map(enviosDia.map(e => [e.lider, e]));
+      const numDays = dates.length;
       let enviadosCount = 0;
 
       const lideresHtml = lideresUnicos.map(lider => {
         const equipe = list.filter(c => c.lider === lider);
-        const envio = enviosMap.get(lider);
-        if (envio) enviadosCount++;
-        const badge = envio
-          ? `<span class="rounded-full bg-[#00959e]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#003c49]">✓ Enviado às ${formatDateTimePt(envio.enviado_em).slice(-5)}</span>`
-          : `<span class="rounded-full bg-[#f58220]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#c94e0e]">⏳ Pendente</span>`;
+        const enviosLider = enviosPeriodo.filter(e => e.lider === lider);
+        const diasEnviados = new Set(enviosLider.map(e => e.data_referencia)).size;
+        if (diasEnviados > 0) enviadosCount++;
+
+        let badge = "";
+        if (numDays === 1) {
+          const envio = enviosLider[0];
+          badge = envio
+            ? `<span class="rounded-full bg-[#00959e]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#003c49]">✓ Enviado às ${formatDateTimePt(envio.enviado_em).slice(-5)}</span>`
+            : `<span class="rounded-full bg-[#f58220]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#c94e0e]">⏳ Pendente</span>`;
+        } else {
+          badge = diasEnviados > 0
+            ? `<span class="rounded-full bg-[#00959e]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#003c49]">✓ ${diasEnviados}/${numDays} dia(s) enviado(s)</span>`
+            : `<span class="rounded-full bg-[#f58220]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#c94e0e]">⏳ 0/${numDays} dias</span>`;
+        }
+
         return `
           <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
             <div>
@@ -677,21 +806,28 @@
 
       document.getElementById("kpi-envios").textContent = `${enviadosCount} / ${lideresUnicos.length}`;
       document.getElementById("kpi-envios-sub").textContent =
-        lideresUnicos.length - enviadosCount === 0
-          ? "100% dos líderes lançaram"
-          : `${lideresUnicos.length - enviadosCount} líder(es) pendente(s)`;
+        numDays === 1
+          ? (lideresUnicos.length - enviadosCount === 0
+              ? "100% dos líderes lançaram"
+              : `${lideresUnicos.length - enviadosCount} líder(es) pendente(s)`)
+          : `Líderes com envio no período (${numDays}d)`;
 
       document.getElementById("lista-status-lideres").innerHTML =
         lideresHtml || '<p class="text-xs text-slate-400">Nenhum líder encontrado na base filtrada.</p>';
 
+      const colabById = new Map(list.map(c => [c.id, c]));
       const ocorrencias = [];
-      list.forEach(c => {
-        const reg = regMap.get(c.id);
-        const cod = reg?.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : null;
+
+      registrosPeriodo.forEach(reg => {
+        const colab = colabById.get(reg.colaborador_id);
+        if (!colab) return;
+        const cod = reg.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : null;
         if (cod && ["FT", "AT", "AB", "FA", "HE", "TR"].includes(cod)) {
-          ocorrencias.push({ colab: c, reg, cod });
+          ocorrencias.push({ colab, reg, cod });
         }
       });
+
+      ocorrencias.sort((a, b) => (b.reg.data_referencia || "").localeCompare(a.reg.data_referencia || ""));
 
       const codStyle = {
         FT: "bg-rose-100 text-rose-800",
@@ -703,31 +839,36 @@
       };
 
       document.getElementById("lista-ocorrencias-dia").innerHTML = ocorrencias.length
-        ? ocorrencias.map(({ colab, reg, cod }) => `
+        ? ocorrencias.slice(0, 150).map(({ colab, reg, cod }) => `
             <div class="flex items-start justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2">
               <div>
-                <p class="text-xs font-bold text-[#00252e]">${escapeHtml(colab.nome)} <span class="font-normal text-slate-500">(${escapeHtml(colab.id_verzani)})</span></p>
+                <p class="text-xs font-bold text-[#00252e]">
+                  <span class="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-extrabold text-[#003c49]">${formatDatePt(reg.data_referencia)}</span>
+                  ${escapeHtml(colab.nome)} <span class="font-normal text-slate-500">(${escapeHtml(colab.id_verzani)})</span>
+                </p>
                 <p class="text-[11px] text-slate-500">${escapeHtml(colab.turno)} Turno · Líder: ${escapeHtml(colab.lider || "-")} · ${escapeHtml(colab.cc_atuacao || "-")}</p>
                 ${reg.observacao ? `<p class="mt-0.5 text-[11px] italic text-slate-600">"${escapeHtml(reg.observacao)}"</p>` : ""}
               </div>
               <span class="rounded-lg px-2 py-1 text-[11px] font-extrabold ${codStyle[cod] || "bg-slate-100"}">${cod}</span>
             </div>
           `).join("")
-        : '<p class="text-xs text-slate-400">Nenhuma ausência, folga aniversário ou hora extra lançada para esta data.</p>';
+        : '<p class="text-xs text-slate-400">Nenhuma ausência, folga aniversário ou hora extra lançada neste período.</p>';
     }
 
-    function renderCharts(list, dataRef, regMap) {
+    function renderCharts(list, dates, regIndex) {
       const areaMap = {};
       const liderMap = {};
 
-      list.forEach(c => {
-        const st = getStatusEfetivoNoDia(c, dataRef, regMap);
-        if (["FT", "AT", "AB"].includes(st)) {
-          const area = c.cc_atuacao || "OUTROS";
-          const lider = c.lider || "SEM LÍDER";
-          areaMap[area] = (areaMap[area] || 0) + 1;
-          liderMap[lider] = (liderMap[lider] || 0) + 1;
-        }
+      dates.forEach(dataRef => {
+        list.forEach(c => {
+          const st = getStatusEfetivoNoDia(c, dataRef, regIndex);
+          if (["FT", "AT", "AB"].includes(st)) {
+            const area = c.cc_atuacao || "OUTROS";
+            const lider = c.lider || "SEM LÍDER";
+            areaMap[area] = (areaMap[area] || 0) + 1;
+            liderMap[lider] = (liderMap[lider] || 0) + 1;
+          }
+        });
       });
 
       const areaEntries = Object.entries(areaMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
@@ -916,37 +1057,44 @@
     }
 
     // ========================================================================
-    // EXPORTAÇÃO PARA EXCEL GERENCIAL
+    // EXPORTAÇÃO PARA EXCEL GERENCIAL (SUPORTA QUALQUER PERÍODO)
     // ========================================================================
     document.getElementById("export-excel-btn").addEventListener("click", () => {
-      const dataRef = document.getElementById("filter-date").value || getTodaySaoPaulo();
+      const today = getTodaySaoPaulo();
+      const startIso = document.getElementById("filter-date-start").value || today;
+      const endIso = document.getElementById("filter-date-end").value || startIso;
+      const dates = getDatesInRange(startIso, endIso);
       const list = getFilteredColaboradores();
-      const regMap = new Map(registrosDia.map(r => [r.colaborador_id, r]));
+      const regIndex = new Map(registrosPeriodo.map(r => [`${r.colaborador_id}_${r.data_referencia}`, r]));
 
-      const exportRows = list.map(c => {
-        const reg = regMap.get(c.id);
-        const previsto = calcularStatusPrevisto(c, dataRef);
-        const statusFinal = reg?.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : previsto;
-        return {
-          Data: formatDatePt(dataRef),
-          "ID Verzani": c.id_verzani,
-          "ID Stellantis": c.id_stellantis || "",
-          Colaborador: c.nome,
-          Função: c.funcao || "",
-          Turno: `${normalizeTurn(c.turno)} Turno`,
-          Líder: c.lider || "",
-          "CC Atuação": c.cc_atuacao || "",
-          Escala: formatEscalaLabel(c),
-          "Previsto Escala": previsto,
-          "Status Apontado": statusFinal,
-          Observação: reg?.observacao || ""
-        };
+      const exportRows = [];
+      dates.forEach(dataRef => {
+        list.forEach(c => {
+          const reg = regIndex.get(`${c.id}_${dataRef}`);
+          const previsto = calcularStatusPrevisto(c, dataRef);
+          const statusFinal = reg?.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : previsto;
+          exportRows.push({
+            Data: formatDatePt(dataRef),
+            "ID Verzani": c.id_verzani,
+            "ID Stellantis": c.id_stellantis || "",
+            Colaborador: c.nome,
+            Função: c.funcao || "",
+            Turno: `${normalizeTurn(c.turno)} Turno`,
+            Líder: c.lider || "",
+            "CC Atuação": c.cc_atuacao || "",
+            Escala: formatEscalaLabel(c),
+            "Previsto Escala": previsto,
+            "Status Apontado": statusFinal,
+            Observação: reg?.observacao || ""
+          });
+        });
       });
 
       const ws = XLSX.utils.json_to_sheet(exportRows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Frequencia_Diaria");
-      XLSX.writeFile(wb, `frequencia_diaria_${dataRef}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, ws, "Frequencia_Periodo");
+      const suffix = startIso === endIso ? startIso : `${startIso}_a_${endIso}`;
+      XLSX.writeFile(wb, `frequencia_${suffix}.xlsx`);
       toast("Planilha exportada com sucesso!");
     });
   </script>
