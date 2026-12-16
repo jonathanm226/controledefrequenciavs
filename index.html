@@ -44,9 +44,9 @@
   <header class="sticky top-0 z-30 border-b border-[#d5dedb] bg-white/95 backdrop-blur shadow-sm">
     <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div class="flex items-center gap-3.5">
-        <!-- LOGO VERZANI & SANDRINI COM FALLBACK VETORIAL -->
-        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
-          <img src="icon-verzani-sandrini-512.png" alt="Verzani & Sandrini" class="h-full w-full object-contain"
+        <!-- LOGO VERZANI & SANDRINI OTIMIZADA -->
+        <div class="flex h-12 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#d5dedb] bg-[#eff1ed] px-1.5 shadow-xs">
+          <img src="icon-verzani-sandrini-512.png" alt="Verzani & Sandrini" class="h-full w-full scale-[1.38] object-contain"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
           <svg style="display:none" viewBox="0 0 64 64" class="h-9 w-9" fill="none">
             <path d="M10 32L26 16C30 12 36 12 40 16L54 30H38L32 24L22 32H10Z" fill="#00959e"/>
@@ -56,7 +56,7 @@
           </svg>
         </div>
         <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-widest text-[#00959e]">Verzani & Sandrini · Gestão Operacional</p>
+          <p class="text-[11px] font-extrabold uppercase tracking-widest text-[#00959e]">Gestão Operacional</p>
           <h1 class="text-base sm:text-lg font-extrabold text-[#003c49]">Controle de Frequência & Absenteísmo Diário</h1>
         </div>
       </div>
@@ -150,7 +150,7 @@
     <!-- ====================================================================== -->
     <div id="view-resumo" class="space-y-5">
 
-      <!-- KPIs PRINCIPAIS COM DESTAQUES NA PALETA VS -->
+      <!-- KPIs PRINCIPAIS -->
       <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#e8621c] bg-white p-4 shadow-sm">
           <p class="text-[11px] font-bold uppercase text-slate-400">% Absenteísmo Dia</p>
@@ -517,7 +517,7 @@
     function getStatusEfetivoNoDia(colab, dataRef, regMap) {
       const reg = regMap.get(colab.id);
       if (reg && reg.codigo_apontado) return normalizeCodigoLegenda(reg.codigo_apontado);
-      return calcularStatusPrevisto(colab, dataRef); // 'PREVISTO', 'FG', 'FER'
+      return calcularStatusPrevisto(colab, dataRef);
     }
 
     function renderDashboard() {
@@ -606,7 +606,6 @@
       );
       tot.pctAbs = tot.previstos > 0 ? tot.totalAbs / tot.previstos : 0;
 
-      // Atualiza KPIs
       const meta = 0.028;
       const kpiAbsEl = document.getElementById("kpi-abs-pct");
       kpiAbsEl.textContent = formatPct(tot.pctAbs);
@@ -624,7 +623,6 @@
       document.getElementById("kpi-ausencias").textContent = tot.totalAbs;
       document.getElementById("kpi-ausencias-detalhe").textContent = `FT: ${tot.ft} · AT: ${tot.at} · AB: ${tot.ab}`;
 
-      // Renderiza Tabela Matricial
       const tbody = document.getElementById("tbody-absenteismo");
       const renderRow = (r, isTotal = false) => `
         <tr class="${isTotal ? "bg-[#002831] font-extrabold text-white" : "hover:bg-slate-50"}">
