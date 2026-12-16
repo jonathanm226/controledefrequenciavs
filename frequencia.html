@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <title>Apontamento de Frequência | Liderança VS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style>
+    body { font-family: 'Open Sans', sans-serif; background-color: #f4f6f5; color: #1c1b1f; }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <!-- CABEÇALHO FIXO -->
+  <header class="sticky top-0 z-30 border-b border-[#d8dedc] bg-white shadow-sm">
+    <div class="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#003c49] font-extrabold text-white">
+          VS
+        </div>
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[#00959e]">Chamada Diária · Liderança</p>
+          <p id="header-leader-name" class="text-xs font-extrabold text-[#001e24]">Controle de Frequência</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+          📊 Painel Geral
+        </a>
+        <button id="logout-btn" type="button" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700">
+          Sair
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TELA DE LOGIN DO LÍDER -->
+  <main id="auth-screen" class="mx-auto max-w-md p-4 pt-8">
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg">
+      <h1 class="text-lg font-extrabold text-[#003c49]">Acesso do Líder Operacional</h1>
+      <p class="mt-1 text-xs text-slate-500">Entre com sua Matrícula VS (mesma senha do app de Execução) ou selecione seu nome na base.</p>
+
+      <div class="mt-4 flex gap-1.5 rounded-xl bg-slate-100 p-1 text-xs font-bold">
+        <button id="tab-login" type="button" class="flex-1 rounded-lg bg-white py-2 text-[#003c49] shadow-sm">Matrícula VS</button>
+        <button id="tab-quick" type="button" class="flex-1 rounded-lg py-2 text-slate-500">Acesso Rápido (Líder)</button>
+      </div>
+
+      <!-- FORM MATRÍCULA VS -->
+      <form id="form-matricula" class="mt-4 space-y-3">
+        <label class="block text-xs font-bold text-slate-700">Matrícula VS
+          <input id="input-matricula" type="text" required placeholder="Digite sua matrícula" class="mt-1.5 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-sm font-semibold focus:border-[#00959e] focus:outline-none">
+        </label>
+        <label class="block text-xs font-bold text-slate-700">Senha
+          <input id="input-senha" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="mt-1.5 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-sm font-semibold focus:border-[#00959e] focus:outline-none">
+        </label>
+        <button id="btn-entrar-mat" type="submit" class="w-full rounded-xl bg-[#003c49] py-3 text-sm font-bold text-white shadow">
+          Entrar com Matrícula
+        </button>
+      </form>
+
+      <!-- FORM SELEÇÃO RÁPIDA PELO NOME DO LÍDER DA BASE -->
+      <form id="form-quick-leader" class="mt-4 hidden space-y-3">
+        <label class="block text-xs font-bold text-slate-700">Selecione seu Nome (Base Efetivo)
+          <select id="select-quick-leader" required class="mt-1.5 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-sm font-semibold">
+            <option value="">Carregando líderes...</option>
+          </select>
+        </label>
+        <button type="submit" class="w-full rounded-xl bg-[#00959e] py-3 text-sm font-bold text-white shadow">
+          Acessar Minha Equipe
+        </button>
+      </form>
+
+      <p id="auth-msg" class="mt-3 hidden rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700"></p>
+    </section>
+  </main>
+
+  <!-- PAINEL OPERACIONAL DO LÍDER -->
+  <main id="app-screen" class="mx-auto hidden max-w-2xl space-y-3 p-3">
+
+    <!-- FILTROS DO TURNO E DATA -->
+    <section class="rounded-2xl border border-[#d8dedc] bg-white p-4 shadow-sm">
+      <div class="grid grid-cols-2 gap-2.5">
+        <label class="text-xs font-bold text-slate-600">Data da Chamada
+          <input id="call-date" type="date" class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-800">
+        </label>
+        <label class="text-xs font-bold text-slate-600">Líder / Equipe
+          <select id="call-leader" class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-800"></select>
+        </label>
+      </div>
+
+      <div class="mt-2.5 grid grid-cols-2 gap-2.5">
+        <label class="text-xs font-bold text-slate-600">Turno
+          <select id="call-turno" class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-xs font-bold text-slate-800">
+            <option value="">Todos os Turnos</option>
+            <option value="1º">1º Turno</option>
+            <option value="2º">2º Turno</option>
+            <option value="3º">3º Turno</option>
+          </select>
+        </label>
+        <label class="text-xs font-bold text-slate-600">Buscar Colaborador
+          <input id="call-search" type="text" placeholder="Nome ou ID..." class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-xs font-semibold">
+        </label>
+      </div>
+
+      <!-- CONTADORES RÁPIDOS -->
+      <div id="mini-counters" class="mt-3 grid grid-cols-5 gap-1.5 text-center"></div>
+
+      <!-- AÇÃO EM LOTE -->
+      <button id="btn-confirmar-todos" type="button" class="mt-3 min-h-12 w-full rounded-xl bg-emerald-600 px-4 py-3 text-xs sm:text-sm font-extrabold text-white shadow hover:bg-emerald-700 transition">
+        ✓ Confirmar Todos Escalados como Presente (P)
+      </button>
+    </section>
+
+    <!-- LISTA DE CARDS DA EQUIPE -->
+    <div id="team-list" class="space-y-2.5"></div>
+    <div id="team-empty" class="hidden rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs font-semibold text-slate-500">
+      Nenhum colaborador ativo encontrado para este líder/filtro.
+    </div>
+
+  </main>
+
+  <!-- BARRA INFERIOR FIXA PARA ENVIAR FECHAMENTO DO TURNO -->
+  <footer id="footer-submit" class="fixed bottom-0 left-0 right-0 z-30 hidden border-t border-slate-800 bg-[#001e24] px-4 py-3 text-white shadow-2xl">
+    <div class="mx-auto flex max-w-2xl items-center justify-between gap-3">
+      <div class="text-xs">
+        <p id="footer-status-envio" class="font-bold text-emerald-400">Pronto para envio</p>
+        <p id="footer-resumo" class="text-[11px] text-slate-300">0 presentes · 0 ausências</p>
+      </div>
+      <button id="btn-finalizar-turno" type="button" class="min-h-12 rounded-xl bg-[#00959e] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-lg hover:bg-[#007f87] transition">
+        Finalizar e Enviar Turno
+      </button>
+    </div>
+  </footer>
+
+  <div id="toast-container" class="fixed right-3 top-20 z-50 flex max-w-xs flex-col gap-2"></div>
+
+  <script>
+    let allColaboradores = [];
+    let registrosMap = new Map(); // colaborador_id -> registro
+    let session = null;
+
+    function toast(msg, type = "success") {
+      const el = document.createElement("div");
+      el.className = `rounded-xl border px-3.5 py-2.5 text-xs font-bold shadow-xl ${
+        type === "error"
+          ? "border-rose-300 bg-rose-50 text-rose-800"
+          : "border-emerald-300 bg-emerald-50 text-emerald-800"
+      }`;
+      el.textContent = msg;
+      document.getElementById("toast-container").appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function escapeHtml(v) {
+      const d = document.createElement("div");
+      d.textContent = v == null ? "" : String(v);
+      return d.innerHTML;
+    }
+
+    // Tabs Login
+    document.getElementById("tab-login").addEventListener("click", () => {
+      document.getElementById("form-matricula").classList.remove("hidden");
+      document.getElementById("form-quick-leader").classList.add("hidden");
+      document.getElementById("tab-login").className = "flex-1 rounded-lg bg-white py-2 text-[#003c49] shadow-sm";
+      document.getElementById("tab-quick").className = "flex-1 rounded-lg py-2 text-slate-500";
+    });
+
+    document.getElementById("tab-quick").addEventListener("click", () => {
+      document.getElementById("form-matricula").classList.add("hidden");
+      document.getElementById("form-quick-leader").classList.remove("hidden");
+      document.getElementById("tab-quick").className = "flex-1 rounded-lg bg-white py-2 text-[#003c49] shadow-sm";
+      document.getElementById("tab-login").className = "flex-1 rounded-lg py-2 text-slate-500";
+    });
+
+    async function loadColaboradores() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient
+        .from("colaboradores")
+        .select("*")
+        .eq("situacao", "ATIVO")
+        .order("nome");
+      if (error) {
+        toast(error.message, "error");
+        return;
+      }
+      allColaboradores = data || [];
+      const lideres = [...new Set(allColaboradores.map(c => c.lider).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const optHtml = lideres.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+
+      document.getElementById("select-quick-leader").innerHTML =
+        '<option value="">Selecione seu nome...</option>' + optHtml;
+      document.getElementById("call-leader").innerHTML =
+        '<option value="">Todos os Líderes</option>' + optHtml;
+    }
+
+    function matchLeaderOption(leaderName) {
+      if (!leaderName) return "";
+      const upper = leaderName.trim().toUpperCase();
+      const lideres = [...new Set(allColaboradores.map(c => c.lider).filter(Boolean))];
+      const exact = lideres.find(l => l.toUpperCase() === upper);
+      if (exact) return exact;
+      const firstWord = upper.split(" ")[0];
+      return lideres.find(l => l.toUpperCase().startsWith(firstWord)) || "";
+    }
+
+    async function enterApp(sess) {
+      session = sess;
+      localStorage.setItem("freq_leader_session", JSON.stringify(sess));
+      document.getElementById("header-leader-name").textContent =
+        `${sess.leaderName}${sess.matricula ? ` · Mat. ${sess.matricula}` : ""}`;
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-screen").classList.remove("hidden");
+      document.getElementById("footer-submit").classList.remove("hidden");
+      document.getElementById("logout-btn").classList.remove("hidden");
+
+      document.getElementById("call-date").value = getTodaySaoPaulo();
+      const matched = matchLeaderOption(sess.leaderName);
+      if (matched) document.getElementById("call-leader").value = matched;
+
+      await loadFrequenciaDia();
+    }
+
+    // Login por Matrícula VS (mesma tabela lideres_perfil)
+    document.getElementById("form-matricula").addEventListener("submit", async e => {
+      e.preventDefault();
+      const msg = document.getElementById("auth-msg");
+      msg.classList.add("hidden");
+      const mat = normalizeMatricula(document.getElementById("input-matricula").value);
+      const pass = document.getElementById("input-senha").value;
+
+      const { data: profile, error } = await supabaseClient
+        .from("lideres_perfil")
+        .select("matricula,nome_completo,senha_salt,senha_hash")
+        .eq("matricula", mat)
+        .maybeSingle();
+
+      if (error || !profile) {
+        msg.textContent = "Matrícula não encontrada. Use o Acesso Rápido ou cadastre-se no app de Execução.";
+        msg.classList.remove("hidden");
+        return;
+      }
+
+      const hash = await hashPassword(pass, profile.senha_salt);
+      if (hash !== profile.senha_hash) {
+        msg.textContent = "Senha incorreta.";
+        msg.classList.remove("hidden");
+        return;
+      }
+
+      await enterApp({ leaderName: profile.nome_completo, matricula: profile.matricula });
+    });
+
+    // Acesso rápido selecionando nome do líder
+    document.getElementById("form-quick-leader").addEventListener("submit", async e => {
+      e.preventDefault();
+      const leaderName = document.getElementById("select-quick-leader").value;
+      if (!leaderName) return;
+      await enterApp({ leaderName, matricula: null });
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      localStorage.removeItem("freq_leader_session");
+      location.reload();
+    });
+
+    document.getElementById("call-date").addEventListener("change", loadFrequenciaDia);
+    document.getElementById("call-leader").addEventListener("change", loadFrequenciaDia);
+    document.getElementById("call-turno").addEventListener("change", renderTeamList);
+    document.getElementById("call-search").addEventListener("input", renderTeamList);
+
+    async function loadFrequenciaDia() {
+      if (!supabaseClient) return;
+      const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
+      const lider = document.getElementById("call-leader").value;
+
+      const [regRes, envRes] = await Promise.all([
+        supabaseClient.from("registros_frequencia").select("*").eq("data_referencia", dataRef),
+        lider
+          ? supabaseClient.from("envios_lideres").select("*").eq("data_referencia", dataRef).eq("lider", lider).maybeSingle()
+          : Promise.resolve({ data: null })
+      ]);
+
+      registrosMap = new Map((regRes.data || []).map(r => [r.colaborador_id, r]));
+
+      const statusEl = document.getElementById("footer-status-envio");
+      if (envRes.data) {
+        statusEl.textContent = `✓ Enviado em ${formatDateTimePt(envRes.data.enviado_em)}`;
+        statusEl.className = "font-bold text-emerald-400";
+      } else {
+        statusEl.textContent = "⏳ Chamada ainda não enviada";
+        statusEl.className = "font-bold text-amber-300";
+      }
+
+      renderTeamList();
+    }
+
+    function getEquipeFiltrada() {
+      const lider = document.getElementById("call-leader").value;
+      const turno = document.getElementById("call-turno").value;
+      const search = document.getElementById("call-search").value.trim().toLowerCase();
+
+      return allColaboradores.filter(c => {
+        return (
+          (!lider || c.lider === lider) &&
+          (!turno || normalizeTurn(c.turno) === turno) &&
+          (!search ||
+            String(c.nome || "").toLowerCase().includes(search) ||
+            String(c.id_verzani || "").toLowerCase().includes(search) ||
+            String(c.id_stellantis || "").toLowerCase().includes(search))
+        );
+      });
+    }
+
+    function renderTeamList() {
+      const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
+      const equipe = getEquipeFiltrada();
+
+      let cP = 0, cFol = 0, cFer = 0, cAbs = 0, cHe = 0;
+
+      equipe.forEach(c => {
+        const reg = registrosMap.get(c.id);
+        const previsto = calcularStatusPrevisto(c, dataRef);
+        const atual = reg?.codigo_apontado || previsto;
+        if (atual === "P") cP++;
+        else if (atual === "FOL") cFol++;
+        else if (atual === "FER") cFer++;
+        else if (atual === "HE") cHe++;
+        else if (["FA", "AT", "FO"].includes(atual)) cAbs++;
+      });
+
+      document.getElementById("mini-counters").innerHTML = `
+        <div class="rounded-xl bg-emerald-50 p-2 border border-emerald-200"><strong class="block text-sm text-emerald-700">${cP}</strong><span class="text-[10px] font-bold text-emerald-800">Presentes</span></div>
+        <div class="rounded-xl bg-rose-50 p-2 border border-rose-200"><strong class="block text-sm text-rose-700">${cAbs}</strong><span class="text-[10px] font-bold text-rose-800">Faltas/AT</span></div>
+        <div class="rounded-xl bg-slate-100 p-2 border border-slate-200"><strong class="block text-sm text-slate-700">${cFol}</strong><span class="text-[10px] font-bold text-slate-600">Folgas</span></div>
+        <div class="rounded-xl bg-sky-50 p-2 border border-sky-200"><strong class="block text-sm text-sky-700">${cHe}</strong><span class="text-[10px] font-bold text-sky-800">H.E/Cob</span></div>
+        <div class="rounded-xl bg-purple-50 p-2 border border-purple-200"><strong class="block text-sm text-purple-700">${cFer}</strong><span class="text-[10px] font-bold text-purple-800">Férias</span></div>
+      `;
+
+      document.getElementById("footer-resumo").textContent =
+        `${cP} presente(s) · ${cAbs} ausência(s) · ${cFol} folga(s) · ${cHe} H.E`;
+
+      document.getElementById("team-empty").classList.toggle("hidden", equipe.length > 0);
+
+      const botoes = [
+        { cod: "P",   label: "P",   title: "Presente",       active: "bg-emerald-600 text-white border-emerald-600" },
+        { cod: "FA",  label: "FA",  title: "Falta",          active: "bg-rose-600 text-white border-rose-600" },
+        { cod: "AT",  label: "AT",  title: "Atestado",       active: "bg-orange-500 text-white border-orange-500" },
+        { cod: "FO",  label: "FO",  title: "Justificada",    active: "bg-amber-500 text-white border-amber-500" },
+        { cod: "FOL", label: "FOL", title: "Folga",          active: "bg-slate-600 text-white border-slate-600" },
+        { cod: "HE",  label: "HE",  title: "Hora Extra/Cob", active: "bg-sky-600 text-white border-sky-600" }
+      ];
+
+      const prevBadgeMap = {
+        PREVISTO: '<span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">ESCALADO</span>',
+        FOL: '<span class="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">FOLGA ESCALA</span>',
+        FER: '<span class="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-extrabold text-purple-800">FÉRIAS</span>'
+      };
+
+      document.getElementById("team-list").innerHTML = equipe.map(c => {
+        const reg = registrosMap.get(c.id);
+        const previsto = calcularStatusPrevisto(c, dataRef);
+        const selecionado = reg?.codigo_apontado || (previsto === "FOL" ? "FOL" : previsto === "FER" ? "FER" : "");
+        const showObs = ["FA", "AT", "FO", "HE", "TR"].includes(selecionado);
+
+        return `
+          <article class="rounded-2xl border ${selecionado ? "border-slate-300" : "border-amber-300"} bg-white p-3.5 shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-bold text-slate-500">
+                  ID VS: <strong class="text-slate-800">${escapeHtml(c.id_verzani)}</strong>
+                  ${c.id_stellantis ? ` · Stellantis: <strong class="text-slate-800">${escapeHtml(c.id_stellantis)}</strong>` : ""}
+                  · Escala <strong class="text-[#003c49]">${formatEscalaLabel(c)}</strong>
+                </p>
+                <h3 class="mt-0.5 text-sm font-extrabold text-slate-900">${escapeHtml(c.nome)}</h3>
+                <p class="text-[11px] text-slate-500">${escapeHtml(c.funcao || "-")} · ${escapeHtml(normalizeTurn(c.turno))} Turno · ${escapeHtml(c.cc_atuacao || "-")}</p>
+              </div>
+              <div class="text-right">
+                ${prevBadgeMap[previsto] || ""}
+              </div>
+            </div>
+
+            <!-- BOTÕES RÁPIDOS DE APONTAMENTO -->
+            <div class="mt-3 grid grid-cols-6 gap-1.5">
+              ${botoes.map(b => {
+                const isSelected = selecionado === b.cod;
+                return `
+                  <button type="button"
+                    data-set-freq="${c.id}"
+                    data-cod="${b.cod}"
+                    title="${b.title}"
+                    class="min-h-11 rounded-xl border text-xs font-extrabold transition ${
+                      isSelected
+                        ? b.active + " shadow-sm"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    }">
+                    ${b.label}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            <!-- CAMPO DE OBSERVAÇÃO (ABRE AUTOMATICAMENTE PARA FA / AT / FO / HE) -->
+            <div class="${showObs ? "mt-2.5" : "hidden"}">
+              <input type="text"
+                data-obs-colab="${c.id}"
+                value="${escapeHtml(reg?.observacao || "")}"
+                placeholder="Observação (ex.: Atestado 2 dias, cobertura área Pintura...)"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#00959e] focus:bg-white focus:outline-none">
+            </div>
+
+            <!-- AJUSTE RÁPIDO DE ÚLTIMA FOLGA (CASO TROCA DE ESCALA) -->
+            <details class="mt-2 text-[11px] text-slate-500">
+              <summary class="cursor-pointer font-semibold hover:text-[#003c49]">Ajustar data da última folga (${formatDatePt(c.data_ultima_folga)})</summary>
+              <div class="mt-1.5 flex items-center gap-2">
+                <input type="date" data-folga-colab="${c.id}" value="${c.data_ultima_folga || ""}" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-800">
+                <button type="button" data-save-folga="${c.id}" class="rounded-lg bg-slate-800 px-3 py-1 text-xs font-bold text-white">Salvar Escala</button>
+              </div>
+            </details>
+          </article>
+        `;
+      }).join("");
+
+      // Eventos dos botões de frequência
+      document.querySelectorAll("[data-set-freq]").forEach(btn => {
+        btn.addEventListener("click", () => registrarApontamento(btn.dataset.setFreq, btn.dataset.cod));
+      });
+
+      // Eventos de observação (salva ao sair do campo)
+      document.querySelectorAll("[data-obs-colab]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const colabId = inp.dataset.obsColab;
+          const reg = registrosMap.get(colabId);
+          if (reg) registrarApontamento(colabId, reg.codigo_apontado, inp.value.trim());
+        });
+      });
+
+      // Eventos de ajuste de última folga
+      document.querySelectorAll("[data-save-folga]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const colabId = btn.dataset.saveFolga;
+          const novaData = document.querySelector(`[data-folga-colab="${colabId}"]`)?.value || null;
+          const { error } = await supabaseClient
+            .from("colaboradores")
+            .update({ data_ultima_folga: novaData, updated_at: isoNow() })
+            .eq("id", colabId);
+          if (error) {
+            toast(error.message, "error");
+            return;
+          }
+          const target = allColaboradores.find(x => x.id === colabId);
+          if (target) target.data_ultima_folga = novaData;
+          toast("Escala recalculada com a nova data de folga!");
+          renderTeamList();
+        });
+      });
+    }
+
+    async function registrarApontamento(colabId, codigo, obsOverride = null) {
+      if (!supabaseClient) return;
+      const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
+      const colab = allColaboradores.find(c => c.id === colabId);
+      if (!colab) return;
+
+      const previsto = calcularStatusPrevisto(colab, dataRef);
+      const existing = registrosMap.get(colabId);
+      const observacao = obsOverride !== null ? obsOverride : (existing?.observacao || null);
+
+      const payload = {
+        colaborador_id: colabId,
+        data_referencia: dataRef,
+        status_previsto: previsto,
+        codigo_apontado: codigo,
+        observacao,
+        lider_lancamento: session?.leaderName || colab.lider || null,
+        matricula_lancamento: session?.matricula || null,
+        updated_at: isoNow()
+      };
+
+      const { data, error } = await supabaseClient
+        .from("registros_frequencia")
+        .upsert(payload, { onConflict: "colaborador_id,data_referencia" })
+        .select()
+        .single();
+
+      if (error) {
+        toast(error.message, "error");
+        return;
+      }
+
+      registrosMap.set(colabId, data || payload);
+      renderTeamList();
+    }
+
+    // Confirmar Todos Escalados como Presente (P) em 1 clique
+    document.getElementById("btn-confirmar-todos").addEventListener("click", async () => {
+      if (!supabaseClient) return;
+      const btn = document.getElementById("btn-confirmar-todos");
+      btn.disabled = true;
+      btn.textContent = "Confirmando presentes...";
+
+      try {
+        const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
+        const equipe = getEquipeFiltrada();
+        const upserts = [];
+
+        equipe.forEach(c => {
+          const previsto = calcularStatusPrevisto(c, dataRef);
+          const existing = registrosMap.get(c.id);
+          // Só preenche automaticamente quem está escalado e ainda não tem exceção lançada
+          if (previsto === "PREVISTO" && !existing) {
+            upserts.push({
+              colaborador_id: c.id,
+              data_referencia: dataRef,
+              status_previsto: "PREVISTO",
+              codigo_apontado: "P",
+              observacao: null,
+              lider_lancamento: session?.leaderName || c.lider || null,
+              matricula_lancamento: session?.matricula || null,
+              updated_at: isoNow()
+            });
+          }
+        });
+
+        if (!upserts.length) {
+          toast("Todos os colaboradores escalados já possuem apontamento!");
+          return;
+        }
+
+        const { data, error } = await supabaseClient
+          .from("registros_frequencia")
+          .upsert(upserts, { onConflict: "colaborador_id,data_referencia" })
+          .select();
+
+        if (error) throw error;
+        (data || []).forEach(r => registrosMap.set(r.colaborador_id, r));
+        renderTeamList();
+        toast(`${upserts.length} colaborador(es) confirmado(s) como Presente!`);
+      } catch (err) {
+        toast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✓ Confirmar Todos Escalados como Presente (P)";
+      }
+    });
+
+    // Finalizar e Enviar Fechamento do Turno
+    document.getElementById("btn-finalizar-turno").addEventListener("click", async () => {
+      if (!supabaseClient) return;
+      const lider = document.getElementById("call-leader").value || session?.leaderName;
+      if (!lider) {
+        toast("Selecione o líder antes de finalizar.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("btn-finalizar-turno");
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+
+      try {
+        const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
+        const turno = document.getElementById("call-turno").value || "TODOS";
+        const equipe = getEquipeFiltrada();
+
+        // Garante que folgas e férias calculadas fiquem registradas no dia
+        const autoRecords = [];
+        let p = 0, abs = 0, fol = 0, he = 0;
+
+        equipe.forEach(c => {
+          const previsto = calcularStatusPrevisto(c, dataRef);
+          const reg = registrosMap.get(c.id);
+          const finalCod = reg?.codigo_apontado || (previsto === "FOL" ? "FOL" : previsto === "FER" ? "FER" : "P");
+
+          if (finalCod === "P") p++;
+          else if (["FA", "AT", "FO"].includes(finalCod)) abs++;
+          else if (finalCod === "FOL") fol++;
+          else if (finalCod === "HE") he++;
+
+          if (!reg) {
+            autoRecords.push({
+              colaborador_id: c.id,
+              data_referencia: dataRef,
+              status_previsto: previsto,
+              codigo_apontado: finalCod,
+              lider_lancamento: lider,
+              matricula_lancamento: session?.matricula || null,
+              updated_at: isoNow()
+            });
+          }
+        });
+
+        if (autoRecords.length) {
+          const { data: saved } = await supabaseClient
+            .from("registros_frequencia")
+            .upsert(autoRecords, { onConflict: "colaborador_id,data_referencia" })
+            .select();
+          (saved || []).forEach(r => registrosMap.set(r.colaborador_id, r));
+        }
+
+        const { error } = await supabaseClient.from("envios_lideres").upsert(
+          {
+            lider,
+            turno,
+            data_referencia: dataRef,
+            total_equipe: equipe.length,
+            total_presentes: p,
+            total_ausencias: abs,
+            total_folgas: fol,
+            total_he: he,
+            enviado_por_matricula: session?.matricula || null,
+            enviado_em: isoNow()
+          },
+          { onConflict: "lider,turno,data_referencia" }
+        );
+
+        if (error) throw error;
+        renderTeamList();
+        document.getElementById("footer-status-envio").textContent =
+          `✓ Enviado às ${formatDateTimePt(isoNow()).slice(-5)}`;
+        document.getElementById("footer-status-envio").className = "font-bold text-emerald-400";
+        toast("Frequência do turno enviada com sucesso para o Painel Executivo!");
+      } catch (err) {
+        toast("Erro ao enviar fechamento: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Finalizar e Enviar Turno";
+      }
+    });
+
+    // Boot
+    (async () => {
+      await loadColaboradores();
+      const saved = localStorage.getItem("freq_leader_session");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed?.leaderName) {
+            await enterApp(parsed);
+          }
+        } catch {}
+      }
+    })();
+  </script>
+</body>
+</html>
