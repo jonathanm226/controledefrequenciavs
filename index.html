@@ -209,7 +209,7 @@
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Quadro Consolidado de Absenteísmo por Turno e Frente</h2>
-            <p class="text-xs text-slate-500">Cálculo automático combinando escala 4x2/5x2, férias e apontamentos dos líderes no período selecionado</p>
+            <p class="text-xs text-slate-500">Cálculo automático combinando escala 4x2/5x2, férias, folga aniversário (regra 180 dias) e apontamentos dos líderes</p>
           </div>
           <!-- SELETOR INTERATIVO DE PERÍODO NO TOPO DO QUADRO -->
           <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#00959e]/40 bg-[#00959e]/10 px-3 py-1.5 text-xs font-extrabold text-[#003c49]">
@@ -232,7 +232,7 @@
               <tr class="bg-[#002831] text-[11px] text-slate-100">
                 <th class="border border-slate-700 px-2 py-2 text-center">MO Contratual</th>
                 <th class="border border-slate-700 px-2 py-2 text-center">Delta MO</th>
-                <th class="border border-slate-700 px-2 py-2 text-center">Folgas</th>
+                <th class="border border-slate-700 px-2 py-2 text-center">Folgas/FA</th>
                 <th class="border border-slate-700 px-2 py-2 text-center">Férias</th>
                 <th class="border border-slate-700 px-2 py-2 text-center">H.E / Cob.</th>
                 <th id="th-mo-prevista" class="border border-slate-700 px-2 py-2 text-center font-extrabold text-[#5eead4]">MO Prev. DIA</th>
@@ -303,7 +303,7 @@
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-extrabold text-[#003c49]">Mapa Visual de Escala & Frequência Mensal</h2>
-            <p class="text-xs text-slate-500">FG = Folga Escala · E = Escalado · P = Presente · FT = Falta Injustificada · AT = Atestado · AB = Falta Abonada · FA = Folga Aniversário · HE = Hora Extra</p>
+            <p class="text-xs text-slate-500">FG = Folga Escala · E = Escalado · P = Presente · FT = Falta Injustificada · AT = Atestado · AB = Falta Abonada · FA = Folga Aniversário (sem FT 180d) · HE = Hora Extra</p>
           </div>
           <div class="flex items-center gap-2">
             <label class="text-xs font-bold text-[#003c49]">Mês do Mapa:
@@ -344,12 +344,13 @@
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full min-w-[900px] border-collapse text-left text-xs">
+          <table class="w-full min-w-[980px] border-collapse text-left text-xs">
             <thead>
               <tr class="bg-[#003c49] text-[11px] uppercase text-white">
                 <th class="px-3 py-2.5">ID VS</th>
                 <th class="px-3 py-2.5">ID Stellantis</th>
                 <th class="px-3 py-2.5">Colaborador</th>
+                <th class="px-3 py-2.5">Nascimento</th>
                 <th class="px-3 py-2.5">Função</th>
                 <th class="px-3 py-2.5">Turno</th>
                 <th class="px-3 py-2.5">Líder</th>
@@ -374,6 +375,7 @@
     let registrosMes = [];
     let enviosPeriodo = [];
     let parametrosContrato = [];
+    let faltas180Index = new Map(); // colaborador_id -> ['YYYY-MM-DD', ...] de FT nos últimos 180 dias
     let chartAreasInstance = null;
     let chartLideresInstance = null;
 
@@ -399,7 +401,6 @@
       return `${(Number(val || 0) * 100).toFixed(2).replace(".", ",")}%`;
     }
 
-    // Gera array de strings ISO ['YYYY-MM-DD', ...] entre startIso e endIso (inclusive)
     function getDatesInRange(startIso, endIso) {
       const start = parseIsoDate(startIso);
       const end = parseIsoDate(endIso);
@@ -470,7 +471,6 @@
       }
     });
 
-    // Eventos de sincronização entre os inputs de data do filtro superior e do cabeçalho do quadro
     document.getElementById("filter-date-start").addEventListener("change", e => {
       const s = e.target.value;
       const curEnd = document.getElementById("filter-date-end").value || s;
@@ -495,7 +495,6 @@
       syncPeriodInputs(end < curStart ? end : curStart, end, true);
     });
 
-    // Atalhos rápidos de período
     document.getElementById("btn-hoje").addEventListener("click", () => {
       const today = getTodaySaoPaulo();
       syncPeriodInputs(today, today, true);
@@ -565,6 +564,28 @@
       if (ccs.includes(curCc)) ccSel.value = curCc;
     }
 
+    async function loadFaltas180Janela(startIso, endIso) {
+      if (!supabaseClient) return;
+      const startDt = parseIsoDate(startIso) || new Date();
+      const dt180 = new Date(startDt.getTime());
+      dt180.setDate(dt180.getDate() - 180);
+      const cutStartIso = toIsoDate(dt180);
+
+      const { data } = await supabaseClient
+        .from("registros_frequencia")
+        .select("colaborador_id,data_referencia")
+        .eq("codigo_apontado", "FT")
+        .gte("data_referencia", cutStartIso)
+        .lte("data_referencia", endIso);
+
+      faltas180Index = new Map();
+      (data || []).forEach(row => {
+        const arr = faltas180Index.get(row.colaborador_id) || [];
+        arr.push(row.data_referencia);
+        faltas180Index.set(row.colaborador_id, arr);
+      });
+    }
+
     async function loadPeriodData() {
       if (!supabaseClient) return;
       const today = getTodaySaoPaulo();
@@ -585,7 +606,8 @@
           .from("envios_lideres")
           .select("*")
           .gte("data_referencia", startIso)
-          .lte("data_referencia", endIso)
+          .lte("data_referencia", endIso),
+        loadFaltas180Janela(startIso, endIso)
       ]);
 
       registrosPeriodo = regRes.data || [];
@@ -620,7 +642,8 @@
     function getStatusEfetivoNoDia(colab, dataRef, regIndex) {
       const reg = regIndex.get(`${colab.id}_${dataRef}`);
       if (reg && reg.codigo_apontado) return normalizeCodigoLegenda(reg.codigo_apontado);
-      return calcularStatusPrevisto(colab, dataRef);
+      const fts = faltas180Index.get(colab.id) || [];
+      return calcularStatusPrevisto(colab, dataRef, fts);
     }
 
     function renderDashboard() {
@@ -634,7 +657,6 @@
       const list = getFilteredColaboradores();
       const regIndex = new Map(registrosPeriodo.map(r => [`${r.colaborador_id}_${r.data_referencia}`, r]));
 
-      // Ajusta rótulos conforme dia único vs período acumulado
       document.getElementById("lbl-kpi-abs").textContent =
         numDays === 1 ? "% Absenteísmo Dia" : `% Absenteísmo (${numDays}d)`;
       document.getElementById("lbl-kpi-prevista").textContent =
@@ -732,7 +754,7 @@
       document.getElementById("kpi-mo-contratual").textContent = `${tot.moContratual} / ${tot.moAtiva}`;
       document.getElementById("kpi-delta-mo").textContent = `Delta MO: ${tot.deltaMo >= 0 ? "+" : ""}${tot.deltaMo}`;
       document.getElementById("kpi-mo-prevista").textContent = tot.previstos;
-      document.getElementById("kpi-folgas-ferias").textContent = `Folgas: ${tot.folgas} · Férias: ${tot.ferias}`;
+      document.getElementById("kpi-folgas-ferias").textContent = `Folgas/FA: ${tot.folgas} · Férias: ${tot.ferias}`;
 
       const presentesReais = Math.max(0, tot.previstos - tot.totalAbs + tot.he);
       document.getElementById("kpi-presentes").textContent = presentesReais;
@@ -766,11 +788,11 @@
         linhasTurno.map(r => renderRow(r, false)).join("") +
         renderRow({ turno: "Total Geral", ...tot }, true);
 
-      renderLideresStatusEOcorrencias(list, dates);
+      renderLideresStatusEOcorrencias(list, dates, regIndex);
       renderCharts(list, dates, regIndex);
     }
 
-    function renderLideresStatusEOcorrencias(list, dates) {
+    function renderLideresStatusEOcorrencias(list, dates, regIndex) {
       const lideresUnicos = [...new Set(list.map(c => c.lider).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
       const numDays = dates.length;
       let enviadosCount = 0;
@@ -815,19 +837,38 @@
       document.getElementById("lista-status-lideres").innerHTML =
         lideresHtml || '<p class="text-xs text-slate-400">Nenhum líder encontrado na base filtrada.</p>';
 
-      const colabById = new Map(list.map(c => [c.id, c]));
+      // Lista ocorrências registradas + Folgas Aniversário previstas automaticamente no período
       const ocorrencias = [];
+      const seenKey = new Set();
 
       registrosPeriodo.forEach(reg => {
-        const colab = colabById.get(reg.colaborador_id);
+        const colab = list.find(c => c.id === reg.colaborador_id);
         if (!colab) return;
         const cod = reg.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : null;
         if (cod && ["FT", "AT", "AB", "FA", "HE", "TR"].includes(cod)) {
-          ocorrencias.push({ colab, reg, cod });
+          const key = `${colab.id}_${reg.data_referencia}`;
+          seenKey.add(key);
+          ocorrencias.push({ colab, dataRef: reg.data_referencia, obs: reg.observacao, cod });
         }
       });
 
-      ocorrencias.sort((a, b) => (b.reg.data_referencia || "").localeCompare(a.reg.data_referencia || ""));
+      dates.forEach(dataRef => {
+        list.forEach(colab => {
+          const key = `${colab.id}_${dataRef}`;
+          if (seenKey.has(key)) return;
+          const st = getStatusEfetivoNoDia(colab, dataRef, regIndex);
+          if (st === "FA") {
+            ocorrencias.push({
+              colab,
+              dataRef,
+              obs: "Folga Aniversário automática (sem FT nos últimos 180 dias)",
+              cod: "FA"
+            });
+          }
+        });
+      });
+
+      ocorrencias.sort((a, b) => (b.dataRef || "").localeCompare(a.dataRef || ""));
 
       const codStyle = {
         FT: "bg-rose-100 text-rose-800",
@@ -839,15 +880,15 @@
       };
 
       document.getElementById("lista-ocorrencias-dia").innerHTML = ocorrencias.length
-        ? ocorrencias.slice(0, 150).map(({ colab, reg, cod }) => `
+        ? ocorrencias.slice(0, 150).map(({ colab, dataRef, obs, cod }) => `
             <div class="flex items-start justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2">
               <div>
                 <p class="text-xs font-bold text-[#00252e]">
-                  <span class="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-extrabold text-[#003c49]">${formatDatePt(reg.data_referencia)}</span>
+                  <span class="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-extrabold text-[#003c49]">${formatDatePt(dataRef)}</span>
                   ${escapeHtml(colab.nome)} <span class="font-normal text-slate-500">(${escapeHtml(colab.id_verzani)})</span>
                 </p>
                 <p class="text-[11px] text-slate-500">${escapeHtml(colab.turno)} Turno · Líder: ${escapeHtml(colab.lider || "-")} · ${escapeHtml(colab.cc_atuacao || "-")}</p>
-                ${reg.observacao ? `<p class="mt-0.5 text-[11px] italic text-slate-600">"${escapeHtml(reg.observacao)}"</p>` : ""}
+                ${obs ? `<p class="mt-0.5 text-[11px] italic text-slate-600">"${escapeHtml(obs)}"</p>` : ""}
               </div>
               <span class="rounded-lg px-2 py-1 text-[11px] font-extrabold ${codStyle[cod] || "bg-slate-100"}">${cod}</span>
             </div>
@@ -896,7 +937,7 @@
     }
 
     // ========================================================================
-    // MAPA DE FREQUÊNCIA MENSAL (GRADE VISUAL 4x2 / 5x2)
+    // MAPA DE FREQUÊNCIA MENSAL (GRADE VISUAL 4x2 / 5x2 + FOLGA ANIVERSÁRIO)
     // ========================================================================
     async function loadMapaMensal() {
       if (!supabaseClient) return;
@@ -906,13 +947,16 @@
       const startIso = `${ym}-01`;
       const endIso = `${ym}-${String(lastDay).padStart(2, "0")}`;
 
-      const { data } = await supabaseClient
-        .from("registros_frequencia")
-        .select("*")
-        .gte("data_referencia", startIso)
-        .lte("data_referencia", endIso);
+      const [regRes] = await Promise.all([
+        supabaseClient
+          .from("registros_frequencia")
+          .select("*")
+          .gte("data_referencia", startIso)
+          .lte("data_referencia", endIso),
+        loadFaltas180Janela(startIso, endIso)
+      ]);
 
-      registrosMes = data || [];
+      registrosMes = regRes.data || [];
       renderMapaMensal();
     }
 
@@ -948,6 +992,7 @@
       headHtml += `</tr></thead><tbody>`;
 
       const bodyHtml = list.map(c => {
+        const fts = faltas180Index.get(c.id) || [];
         let row = `
           <tr class="hover:bg-slate-50">
             <td class="sticky left-0 z-10 bg-white border border-slate-300 px-2 py-1 font-bold text-[#003c49]">${escapeHtml(c.id_verzani)}</td>
@@ -959,7 +1004,7 @@
         for (let d = 1; d <= lastDay; d++) {
           const iso = `${ym}-${String(d).padStart(2, "0")}`;
           const apontado = regIndex.get(`${c.id}_${iso}`);
-          const previsto = calcularStatusPrevisto(c, iso);
+          const previsto = calcularStatusPrevisto(c, iso, fts);
           const code = apontado || previsto;
 
           let cellClass = "bg-white text-slate-500";
@@ -1016,6 +1061,7 @@
           <td class="px-3 py-2 font-bold text-[#003c49]">${escapeHtml(c.id_verzani)}</td>
           <td class="px-3 py-2 text-slate-600">${escapeHtml(c.id_stellantis || "-")}</td>
           <td class="px-3 py-2 font-semibold text-slate-900">${escapeHtml(c.nome)}</td>
+          <td class="px-3 py-2 text-slate-600">${formatDatePt(c.dt_nascimento)}</td>
           <td class="px-3 py-2 text-slate-600">${escapeHtml(c.funcao || "-")}</td>
           <td class="px-3 py-2 font-bold">${escapeHtml(normalizeTurn(c.turno))}</td>
           <td class="px-3 py-2">${escapeHtml(c.lider || "-")}</td>
@@ -1071,13 +1117,15 @@
       dates.forEach(dataRef => {
         list.forEach(c => {
           const reg = regIndex.get(`${c.id}_${dataRef}`);
-          const previsto = calcularStatusPrevisto(c, dataRef);
+          const fts = faltas180Index.get(c.id) || [];
+          const previsto = calcularStatusPrevisto(c, dataRef, fts);
           const statusFinal = reg?.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : previsto;
           exportRows.push({
             Data: formatDatePt(dataRef),
             "ID Verzani": c.id_verzani,
             "ID Stellantis": c.id_stellantis || "",
             Colaborador: c.nome,
+            "Dt. Nascimento": formatDatePt(c.dt_nascimento),
             Função: c.funcao || "",
             Turno: `${normalizeTurn(c.turno)} Turno`,
             Líder: c.lider || "",
@@ -1085,7 +1133,9 @@
             Escala: formatEscalaLabel(c),
             "Previsto Escala": previsto,
             "Status Apontado": statusFinal,
-            Observação: reg?.observacao || ""
+            Observação:
+              reg?.observacao ||
+              (statusFinal === "FA" ? "Folga Aniversário automática (sem FT nos últimos 180 dias)" : "")
           });
         });
       });
