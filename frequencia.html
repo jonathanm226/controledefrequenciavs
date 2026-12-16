@@ -328,15 +328,15 @@
         const previsto = calcularStatusPrevisto(c, dataRef);
         const atual = reg?.codigo_apontado || previsto;
         if (atual === "P") cP++;
-        else if (atual === "FOL") cFol++;
+        else if (atual === "FG" || atual === "FOL" || atual === "FA") cFol++;
         else if (atual === "FER") cFer++;
         else if (atual === "HE") cHe++;
-        else if (["FA", "AT", "FO"].includes(atual)) cAbs++;
+        else if (["FT", "AT", "AB", "FO"].includes(atual)) cAbs++;
       });
 
       document.getElementById("mini-counters").innerHTML = `
         <div class="rounded-xl bg-emerald-50 p-2 border border-emerald-200"><strong class="block text-sm text-emerald-700">${cP}</strong><span class="text-[10px] font-bold text-emerald-800">Presentes</span></div>
-        <div class="rounded-xl bg-rose-50 p-2 border border-rose-200"><strong class="block text-sm text-rose-700">${cAbs}</strong><span class="text-[10px] font-bold text-rose-800">Faltas/AT</span></div>
+        <div class="rounded-xl bg-rose-50 p-2 border border-rose-200"><strong class="block text-sm text-rose-700">${cAbs}</strong><span class="text-[10px] font-bold text-rose-800">Ausências</span></div>
         <div class="rounded-xl bg-slate-100 p-2 border border-slate-200"><strong class="block text-sm text-slate-700">${cFol}</strong><span class="text-[10px] font-bold text-slate-600">Folgas</span></div>
         <div class="rounded-xl bg-sky-50 p-2 border border-sky-200"><strong class="block text-sm text-sky-700">${cHe}</strong><span class="text-[10px] font-bold text-sky-800">H.E/Cob</span></div>
         <div class="rounded-xl bg-purple-50 p-2 border border-purple-200"><strong class="block text-sm text-purple-700">${cFer}</strong><span class="text-[10px] font-bold text-purple-800">Férias</span></div>
@@ -348,25 +348,29 @@
       document.getElementById("team-empty").classList.toggle("hidden", equipe.length > 0);
 
       const botoes = [
-        { cod: "P",   label: "P",   title: "Presente",       active: "bg-emerald-600 text-white border-emerald-600" },
-        { cod: "FA",  label: "FA",  title: "Falta",          active: "bg-rose-600 text-white border-rose-600" },
-        { cod: "AT",  label: "AT",  title: "Atestado",       active: "bg-orange-500 text-white border-orange-500" },
-        { cod: "FO",  label: "FO",  title: "Justificada",    active: "bg-amber-500 text-white border-amber-500" },
-        { cod: "FOL", label: "FOL", title: "Folga",          active: "bg-slate-600 text-white border-slate-600" },
-        { cod: "HE",  label: "HE",  title: "Hora Extra/Cob", active: "bg-sky-600 text-white border-sky-600" }
+        { cod: "P",  label: "P",  title: "Presente",            active: "bg-emerald-600 text-white border-emerald-600" },
+        { cod: "FT", label: "FT", title: "Falta Injustificada", active: "bg-rose-600 text-white border-rose-600" },
+        { cod: "AT", label: "AT", title: "Atestado",            active: "bg-orange-500 text-white border-orange-500" },
+        { cod: "AB", label: "AB", title: "Falta Abonada",       active: "bg-amber-500 text-white border-amber-500" },
+        { cod: "FA", label: "FA", title: "Folga Aniversário",   active: "bg-teal-600 text-white border-teal-600" },
+        { cod: "FG", label: "FG", title: "Folga",               active: "bg-slate-600 text-white border-slate-600" },
+        { cod: "HE", label: "HE", title: "Hora Extra/Cob",      active: "bg-sky-600 text-white border-sky-600" }
       ];
 
       const prevBadgeMap = {
         PREVISTO: '<span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">ESCALADO</span>',
-        FOL: '<span class="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">FOLGA ESCALA</span>',
+        FG: '<span class="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">FOLGA ESCALA</span>',
         FER: '<span class="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-extrabold text-purple-800">FÉRIAS</span>'
       };
 
       document.getElementById("team-list").innerHTML = equipe.map(c => {
         const reg = registrosMap.get(c.id);
         const previsto = calcularStatusPrevisto(c, dataRef);
-        const selecionado = reg?.codigo_apontado || (previsto === "FOL" ? "FOL" : previsto === "FER" ? "FER" : "");
-        const showObs = ["FA", "AT", "FO", "HE", "TR"].includes(selecionado);
+        let rawSel = reg?.codigo_apontado || (previsto === "FG" ? "FG" : previsto === "FER" ? "FER" : "");
+        if (rawSel === "FOL") rawSel = "FG";
+        if (rawSel === "FO") rawSel = "AB";
+        const selecionado = rawSel;
+        const showObs = ["FT", "AT", "AB", "FA", "HE", "TR"].includes(selecionado);
 
         return `
           <article class="rounded-2xl border ${selecionado ? "border-slate-300" : "border-amber-300"} bg-white p-3.5 shadow-sm">
@@ -386,7 +390,7 @@
             </div>
 
             <!-- BOTÕES RÁPIDOS DE APONTAMENTO -->
-            <div class="mt-3 grid grid-cols-6 gap-1.5">
+            <div class="mt-3 grid grid-cols-7 gap-1">
               ${botoes.map(b => {
                 const isSelected = selecionado === b.cod;
                 return `
@@ -405,12 +409,12 @@
               }).join("")}
             </div>
 
-            <!-- CAMPO DE OBSERVAÇÃO (ABRE AUTOMATICAMENTE PARA FA / AT / FO / HE) -->
+            <!-- CAMPO DE OBSERVAÇÃO (ABRE AUTOMATICAMENTE PARA FT / AT / AB / FA / HE) -->
             <div class="${showObs ? "mt-2.5" : "hidden"}">
               <input type="text"
                 data-obs-colab="${c.id}"
                 value="${escapeHtml(reg?.observacao || "")}"
-                placeholder="Observação (ex.: Atestado 2 dias, cobertura área Pintura...)"
+                placeholder="Observação (ex.: Atestado 2 dias, folga aniversário, cobertura área Pintura...)"
                 class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#00959e] focus:bg-white focus:outline-none">
             </div>
 
@@ -574,11 +578,11 @@
         equipe.forEach(c => {
           const previsto = calcularStatusPrevisto(c, dataRef);
           const reg = registrosMap.get(c.id);
-          const finalCod = reg?.codigo_apontado || (previsto === "FOL" ? "FOL" : previsto === "FER" ? "FER" : "P");
+          const finalCod = reg?.codigo_apontado || (previsto === "FG" ? "FG" : previsto === "FER" ? "FER" : "P");
 
           if (finalCod === "P") p++;
-          else if (["FA", "AT", "FO"].includes(finalCod)) abs++;
-          else if (finalCod === "FOL") fol++;
+          else if (["FT", "AT", "AB", "FO"].includes(finalCod)) abs++;
+          else if (["FG", "FOL", "FA"].includes(finalCod)) fol++;
           else if (finalCod === "HE") he++;
 
           if (!reg) {
