@@ -155,7 +155,7 @@
         <div class="rounded-2xl border border-[#d8dedc] bg-white p-4 shadow-sm">
           <p class="text-[11px] font-bold uppercase text-slate-400">Total Absenteísmo</p>
           <p id="kpi-ausencias" class="mt-1 text-2xl font-extrabold text-rose-600">0</p>
-          <p id="kpi-ausencias-detalhe" class="mt-1 text-[11px] font-semibold text-slate-500">FA: 0 · AT: 0 · FO: 0</p>
+          <p id="kpi-ausencias-detalhe" class="mt-1 text-[11px] font-semibold text-slate-500">FT: 0 · AT: 0 · AB: 0</p>
         </div>
 
         <div class="rounded-2xl border border-[#d8dedc] bg-white p-4 shadow-sm">
@@ -215,8 +215,8 @@
         </div>
 
         <div class="rounded-2xl border border-[#d8dedc] bg-white p-4 shadow-sm">
-          <h3 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Ausências & Coberturas Registradas no Dia</h3>
-          <p class="mb-3 text-xs text-slate-500">Detalhamento nominal de Faltas (FA), Atestados (AT), Justificadas (FO) e Horas Extras (HE)</p>
+          <h3 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Ocorrências & Coberturas Registradas no Dia</h3>
+          <p class="mb-3 text-xs text-slate-500">Detalhamento nominal de Falta Injustificada (FT), Atestado (AT), Falta Abonada (AB), Folga Aniversário (FA) e Hora Extra (HE)</p>
           <div id="lista-ocorrencias-dia" class="max-h-80 space-y-2 overflow-y-auto pr-1"></div>
         </div>
       </section>
@@ -247,7 +247,7 @@
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-extrabold text-[#003c49]">Mapa Visual de Escala & Frequência Mensal</h2>
-            <p class="text-xs text-slate-500">Células cinzas = Folga Programada (4x2 ou 5x2) · E = Escalado · P = Presente · FA = Falta · AT = Atestado · HE = Hora Extra</p>
+            <p class="text-xs text-slate-500">Células cinzas = Folga Programada (FG) · E = Escalado · P = Presente · FT = Falta Injustificada · AT = Atestado · AB = Falta Abonada · FA = Folga Aniversário · HE = Hora Extra</p>
           </div>
           <div class="flex items-center gap-2">
             <label class="text-xs font-bold text-slate-600">Mês do Mapa:
@@ -257,11 +257,13 @@
         </div>
 
         <div class="mb-3 flex flex-wrap gap-3 text-[11px] font-bold">
-          <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-slate-500 inline-block"></span> Folga Escala (FOL)</span>
+          <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-slate-500 inline-block"></span> Folga Escala (FG)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded border border-slate-300 bg-white inline-block"></span> Escalado (E)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-emerald-500 inline-block"></span> Presente (P)</span>
-          <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-amber-400 inline-block"></span> Falta (FA)</span>
+          <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-rose-600 inline-block"></span> Falta Injustificada (FT)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-orange-500 inline-block"></span> Atestado (AT)</span>
+          <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-amber-400 inline-block"></span> Falta Abonada (AB)</span>
+          <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-teal-500 inline-block"></span> Folga Aniversário (FA)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-sky-500 inline-block"></span> Hora Extra (HE)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-purple-500 inline-block"></span> Férias (FER)</span>
         </div>
@@ -472,10 +474,16 @@
       });
     }
 
+    function normalizeCodigoLegenda(cod) {
+      if (cod === "FOL") return "FG";
+      if (cod === "FO") return "AB";
+      return cod;
+    }
+
     function getStatusEfetivoNoDia(colab, dataRef, regMap) {
       const reg = regMap.get(colab.id);
-      if (reg && reg.codigo_apontado) return reg.codigo_apontado;
-      return calcularStatusPrevisto(colab, dataRef); // 'PREVISTO', 'FOL', 'FER'
+      if (reg && reg.codigo_apontado) return normalizeCodigoLegenda(reg.codigo_apontado);
+      return calcularStatusPrevisto(colab, dataRef); // 'PREVISTO', 'FG', 'FER'
     }
 
     function renderDashboard() {
@@ -484,11 +492,6 @@
       const fTurno = document.getElementById("filter-turno").value;
       const list = getFilteredColaboradores();
       const regMap = new Map(registrosDia.map(r => [r.colaborador_id, r]));
-
-      // MO Contratual filtrada
-      const contratualFiltrado = parametrosContrato
-        .filter(p => (!fContrato || p.contrato === fContrato) && (!fTurno || normalizeTurn(p.turno) === fTurno))
-        .reduce((acc, p) => acc + Number(p.mo_contratual || 0), 0);
 
       const turnos = ["1º", "2º", "3º"];
       const linhasTurno = turnos.map(t => {
@@ -501,12 +504,12 @@
         const deltaMo = moAtiva - moContratual;
 
         let folgas = 0, ferias = 0, he = 0, previstos = 0;
-        let fa = 0, at = 0, fo = 0;
+        let ft = 0, at = 0, ab = 0;
         const buckets = { funilaria: 0, prensas: 0, montagem: 0, pintura: 0, pintores: 0, operadores: 0, outros: 0 };
 
         colabsTurno.forEach(c => {
           const st = getStatusEfetivoNoDia(c, dataRef, regMap);
-          if (st === "FOL") {
+          if (st === "FG" || st === "FA") {
             folgas++;
           } else if (st === "FER") {
             ferias++;
@@ -515,17 +518,17 @@
             he++;
           } else {
             previstos++;
-            if (st === "FA" || st === "AT" || st === "FO") {
-              if (st === "FA") fa++;
+            if (st === "FT" || st === "AT" || st === "AB") {
+              if (st === "FT") ft++;
               if (st === "AT") at++;
-              if (st === "FO") fo++;
+              if (st === "AB") ab++;
               const b = mapCCtoAbsenteismoBucket(c.cc_atuacao, c.funcao);
               buckets[b]++;
             }
           }
         });
 
-        const totalAbs = fa + at + fo;
+        const totalAbs = ft + at + ab;
         const pctAbs = previstos > 0 ? totalAbs / previstos : 0;
 
         return {
@@ -539,9 +542,9 @@
           previstos,
           buckets,
           totalAbs,
-          fa,
+          ft,
           at,
-          fo,
+          ab,
           pctAbs
         };
       });
@@ -557,15 +560,15 @@
           acc.he += r.he;
           acc.previstos += r.previstos;
           acc.totalAbs += r.totalAbs;
-          acc.fa += r.fa;
+          acc.ft += r.ft;
           acc.at += r.at;
-          acc.fo += r.fo;
+          acc.ab += r.ab;
           Object.keys(acc.buckets).forEach(k => (acc.buckets[k] += r.buckets[k]));
           return acc;
         },
         {
           moContratual: 0, moAtiva: 0, deltaMo: 0, folgas: 0, ferias: 0, he: 0, previstos: 0,
-          totalAbs: 0, fa: 0, at: 0, fo: 0,
+          totalAbs: 0, ft: 0, at: 0, ab: 0,
           buckets: { funilaria: 0, prensas: 0, montagem: 0, pintura: 0, pintores: 0, operadores: 0, outros: 0 }
         }
       );
@@ -587,7 +590,7 @@
       document.getElementById("kpi-he").textContent = `H.E / Cobertura: ${tot.he}`;
 
       document.getElementById("kpi-ausencias").textContent = tot.totalAbs;
-      document.getElementById("kpi-ausencias-detalhe").textContent = `FA: ${tot.fa} · AT: ${tot.at} · FO: ${tot.fo}`;
+      document.getElementById("kpi-ausencias-detalhe").textContent = `FT: ${tot.ft} · AT: ${tot.at} · AB: ${tot.ab}`;
 
       // Renderiza Tabela Matricial
       const tbody = document.getElementById("tbody-absenteismo");
@@ -652,20 +655,21 @@
       document.getElementById("lista-status-lideres").innerHTML =
         lideresHtml || '<p class="text-xs text-slate-400">Nenhum líder encontrado na base filtrada.</p>';
 
-      // Ocorrências nominais do dia (FA, AT, FO, HE, TR)
+      // Ocorrências nominais do dia (FT, AT, AB, FA, HE, TR)
       const ocorrencias = [];
       list.forEach(c => {
         const reg = regMap.get(c.id);
-        const cod = reg?.codigo_apontado;
-        if (cod && ["FA", "AT", "FO", "HE", "TR"].includes(cod)) {
+        const cod = reg?.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : null;
+        if (cod && ["FT", "AT", "AB", "FA", "HE", "TR"].includes(cod)) {
           ocorrencias.push({ colab: c, reg, cod });
         }
       });
 
       const codStyle = {
-        FA: "bg-rose-100 text-rose-800",
+        FT: "bg-rose-100 text-rose-800",
         AT: "bg-orange-100 text-orange-800",
-        FO: "bg-amber-100 text-amber-800",
+        AB: "bg-amber-100 text-amber-800",
+        FA: "bg-teal-100 text-teal-800",
         HE: "bg-sky-100 text-sky-800",
         TR: "bg-indigo-100 text-indigo-800"
       };
@@ -681,7 +685,7 @@
               <span class="rounded-lg px-2 py-1 text-[11px] font-extrabold ${codStyle[cod] || "bg-slate-100"}">${cod}</span>
             </div>
           `).join("")
-        : '<p class="text-xs text-slate-400">Nenhuma falta, atestado ou hora extra lançada para esta data.</p>';
+        : '<p class="text-xs text-slate-400">Nenhuma ausência, folga aniversário ou hora extra lançada para esta data.</p>';
     }
 
     function renderCharts(list, dataRef, regMap) {
@@ -691,7 +695,7 @@
 
       list.forEach(c => {
         const st = getStatusEfetivoNoDia(c, dataRef, regMap);
-        if (["FA", "AT", "FO"].includes(st)) {
+        if (["FT", "AT", "AB"].includes(st)) {
           const area = c.cc_atuacao || "OUTROS";
           const lider = c.lider || "SEM LÍDER";
           areaMap[area] = (areaMap[area] || 0) + 1;
@@ -751,7 +755,7 @@
       const diasSemanaPt = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
       const list = getFilteredColaboradores().slice(0, 250);
-      const regIndex = new Map(registrosMes.map(r => [`${r.colaborador_id}_${r.data_referencia}`, r.codigo_apontado]));
+      const regIndex = new Map(registrosMes.map(r => [`${r.colaborador_id}_${r.data_referencia}`, normalizeCodigoLegenda(r.codigo_apontado)]));
 
       let headHtml = `
         <thead>
@@ -792,24 +796,27 @@
 
           let cellClass = "bg-white text-slate-500";
           let label = "E";
-          if (code === "FOL") {
-            cellClass = "bg-slate-500 text-slate-500";
-            label = "";
+          if (code === "FG") {
+            cellClass = "bg-slate-500 text-white font-bold";
+            label = "FG";
           } else if (code === "FER") {
             cellClass = "bg-purple-500 text-white font-bold";
             label = "FE";
           } else if (code === "P") {
             cellClass = "bg-emerald-500 text-white font-bold";
             label = "P";
-          } else if (code === "FA") {
-            cellClass = "bg-amber-300 text-slate-900 font-extrabold";
-            label = "FA";
+          } else if (code === "FT") {
+            cellClass = "bg-rose-600 text-white font-extrabold";
+            label = "FT";
           } else if (code === "AT") {
             cellClass = "bg-orange-500 text-white font-extrabold";
             label = "AT";
-          } else if (code === "FO") {
-            cellClass = "bg-rose-400 text-white font-bold";
-            label = "FO";
+          } else if (code === "AB") {
+            cellClass = "bg-amber-300 text-slate-900 font-extrabold";
+            label = "AB";
+          } else if (code === "FA") {
+            cellClass = "bg-teal-500 text-white font-extrabold";
+            label = "FA";
           } else if (code === "HE") {
             cellClass = "bg-sky-500 text-white font-extrabold";
             label = "HE";
@@ -1014,7 +1021,7 @@
       const exportRows = list.map(c => {
         const reg = regMap.get(c.id);
         const previsto = calcularStatusPrevisto(c, dataRef);
-        const statusFinal = reg?.codigo_apontado || previsto;
+        const statusFinal = reg?.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : previsto;
         return {
           Data: formatDatePt(dataRef),
           "ID Verzani": c.id_verzani,
