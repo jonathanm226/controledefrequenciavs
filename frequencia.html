@@ -40,7 +40,6 @@
   <header class="sticky top-0 z-30 border-b border-[#d5dedb] bg-white/95 backdrop-blur shadow-sm">
     <div class="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
       <div class="flex items-center gap-3">
-        <!-- LOGO VERZANI & SANDRINI OTIMIZADA -->
         <div class="flex h-11 w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#d5dedb] bg-[#eff1ed] px-1 shadow-xs">
           <img src="icon-verzani-sandrini-512.png" alt="Verzani & Sandrini" class="h-full w-full scale-[1.35] object-contain"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -52,7 +51,7 @@
           </svg>
         </div>
         <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#00959e]">Chamada Diária</p>
+          <p id="header-role-badge" class="text-[10px] font-extrabold uppercase tracking-widest text-[#00959e]">Chamada Diária</p>
           <p id="header-leader-name" class="text-xs sm:text-sm font-extrabold text-[#003c49]">Painel da Liderança</p>
         </div>
       </div>
@@ -76,7 +75,7 @@
     </div>
   </header>
 
-  <!-- TELA DE LOGIN E CADASTRO RESTRITO (LÍDERES E SUPERVISORES) -->
+  <!-- TELA DE LOGIN E CADASTRO RESTRITO -->
   <main id="auth-screen" class="mx-auto max-w-md p-4 pt-8">
     <section class="overflow-hidden rounded-3xl border border-[#d5dedb] bg-white shadow-xl">
       <div class="bg-gradient-to-br from-[#003c49] via-[#004d5c] to-[#002831] px-6 py-6 text-center text-white">
@@ -94,7 +93,7 @@
           Gestão de Efetivo & Frequência
         </span>
         <h1 class="mt-2 text-xl font-extrabold tracking-tight">Acesso da Liderança</h1>
-        <p class="mt-1 text-xs text-slate-200">Exclusivo para Líderes e Supervisores ativos na base.</p>
+        <p class="mt-1 text-xs text-slate-200">Líderes, Supervisores e Programação & Planejamento.</p>
       </div>
 
       <!-- ABAS: ENTRAR / CADASTRAR -->
@@ -127,10 +126,10 @@
         </button>
       </form>
 
-      <!-- FORMULÁRIO 2: CADASTRO (SOMENTE LÍDERES E SUPERVISORES) -->
+      <!-- FORMULÁRIO 2: CADASTRO -->
       <form id="form-cadastro" class="hidden space-y-4 p-6">
         <div class="rounded-xl border border-[#00959e]/30 bg-[#00959e]/10 px-3.5 py-2.5 text-[11px] font-semibold text-[#003c49]">
-          🔒 Permissão validada automaticamente pela Base Efetivo: apenas cargos de <strong>Líder</strong> ou <strong>Supervisor</strong> podem criar senha.
+          🔒 Permissão validada pela Base Efetivo: exclusivo para <strong>Líderes</strong>, <strong>Supervisores</strong> e <strong>Programação & Planejamento</strong>.
         </div>
 
         <label class="block text-xs font-extrabold uppercase tracking-wide text-[#003c49]">Matrícula VS
@@ -159,21 +158,20 @@
         </button>
       </form>
 
-      <!-- MENSAGEM DE FEEDBACK (ERRO OU SUCESSO) -->
       <div class="px-6 pb-5">
         <p id="auth-msg" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"></p>
       </div>
     </section>
   </main>
 
-  <!-- PAINEL OPERACIONAL DO LÍDER -->
+  <!-- PAINEL OPERACIONAL -->
   <main id="app-screen" class="mx-auto hidden max-w-2xl space-y-3.5 p-3.5">
 
     <!-- FILTROS DO TURNO E DATA -->
     <section class="rounded-2xl border border-[#d5dedb] bg-white p-4 shadow-sm">
       <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
         <span class="text-xs font-extrabold uppercase tracking-wider text-[#003c49]">Filtros da Chamada</span>
-        <span class="h-1.5 w-10 rounded-full bg-gradient-to-r from-[#00959e] to-[#e8621c]"></span>
+        <span id="role-permission-pill" class="rounded-full bg-[#00959e]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#003c49]">Liderança</span>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -217,6 +215,59 @@
 
   </main>
 
+  <!-- MODAL DE DESLIGAMENTO (EXCLUSIVO SUPERVISOR / PROGRAMAÇÃO E PLANEJAMENTO) -->
+  <div id="modal-desligamento" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="bg-[#002831] px-5 py-4 text-white">
+        <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#fdba74]">Movimentação de Efetivo</p>
+        <h3 class="text-base font-extrabold">Registrar Desligamento de Colaborador</h3>
+      </div>
+
+      <form id="form-desligamento" class="space-y-4 p-5">
+        <input type="hidden" id="deslig-colab-id">
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+          <p class="font-extrabold text-[#003c49]" id="deslig-colab-nome">-</p>
+          <p class="text-[11px] text-slate-500" id="deslig-colab-info">-</p>
+        </div>
+
+        <label class="block text-xs font-extrabold text-[#003c49]">Data do Desligamento
+          <input id="deslig-data" type="date" required
+            class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-[#e8621c] focus:outline-none">
+        </label>
+
+        <label class="block text-xs font-extrabold text-[#003c49]">Motivo do Desligamento
+          <select id="deslig-motivo-select" required
+            class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#e8621c] focus:outline-none">
+            <option value="">Selecione o motivo...</option>
+            <option value="DISPENSA SEM JUSTA CAUSA">Dispensa sem Justa Causa</option>
+            <option value="PEDIDO DE DEMISSÃO">Pedido de Demissão</option>
+            <option value="TÉRMINO DE CONTRATO / EXPERIÊNCIA">Término de Contrato / Experiência</option>
+            <option value="JUSTA CAUSA">Justa Causa</option>
+            <option value="ABANDONO DE EMPREGO">Abandono de Emprego</option>
+            <option value="OUTRO">Outro (especificar abaixo)</option>
+          </select>
+        </label>
+
+        <label id="deslig-motivo-outro-wrap" class="hidden block text-xs font-extrabold text-[#003c49]">Descreva o Motivo
+          <input id="deslig-motivo-outro" type="text" placeholder="Informe o motivo..."
+            class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#e8621c] focus:outline-none">
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancelar-deslig" type="button"
+            class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button id="btn-confirmar-deslig" type="submit"
+            class="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:bg-rose-700">
+            Confirmar Desligamento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- BARRA INFERIOR FIXA PARA ENVIAR FECHAMENTO DO TURNO -->
   <footer id="footer-submit" class="fixed bottom-0 left-0 right-0 z-30 hidden border-t-2 border-[#00959e] bg-[#002831] px-4 py-3 text-white shadow-2xl">
     <div class="mx-auto flex max-w-2xl items-center justify-between gap-3">
@@ -236,6 +287,7 @@
   <script>
     let allColaboradores = [];
     let registrosMap = new Map();
+    let faltas180Map = new Map(); // colaborador_id -> ['YYYY-MM-DD', ...] de FT nos últimos 180 dias
     let session = null;
 
     function toast(msg, type = "success") {
@@ -256,6 +308,14 @@
       return d.innerHTML;
     }
 
+    function normalizeText(s) {
+      return String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .trim();
+    }
+
     function showAuthFeedback(text, isSuccess = false) {
       const msg = document.getElementById("auth-msg");
       msg.textContent = text;
@@ -263,6 +323,38 @@
         ? "rounded-xl border border-[#00959e] bg-teal-50 px-3.5 py-2.5 text-xs font-bold text-[#003c49]"
         : "rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700";
       msg.classList.remove("hidden");
+    }
+
+    // Classifica o perfil de acesso do colaborador com base na função
+    function getPerfilAcesso(colab) {
+      if (!colab) return { permitido: false, podeDesligar: false, label: "" };
+      const f = normalizeText(colab.funcao);
+
+      const isSupervisor = f.includes("SUPERVISOR");
+      const isPlanejamento = f.includes("PLANEJ") || f.includes("PROGRAMA");
+      const isLider = f.includes("LIDER");
+
+      if (isSupervisor) {
+        return { permitido: true, podeDesligar: true, label: "Supervisor" };
+      }
+      if (isPlanejamento) {
+        return { permitido: true, podeDesligar: true, label: "Programação & Planejamento" };
+      }
+      if (isLider) {
+        return { permitido: true, podeDesligar: false, label: "Líder Operacional" };
+      }
+
+      // Fallback caso conste como líder na coluna 'lider' da base
+      const nomeNorm = normalizeText(colab.nome);
+      const lideresNaBase = allColaboradores.map(c => normalizeText(c.lider)).filter(Boolean);
+      const matchLiderCol = lideresNaBase.some(
+        l => l === nomeNorm || (nomeNorm.split(" ")[0].length >= 4 && l.startsWith(nomeNorm.split(" ")[0]))
+      );
+      if (matchLiderCol) {
+        return { permitido: true, podeDesligar: false, label: "Líder Operacional" };
+      }
+
+      return { permitido: false, podeDesligar: false, label: "" };
     }
 
     // Alternância entre abas Entrar e Cadastrar Acesso
@@ -287,40 +379,15 @@
       document.getElementById("auth-msg").classList.add("hidden");
     });
 
-    // Verifica se o cargo na base é exclusivamente Líder ou Supervisor
-    function isCargoLiderancaOuSupervisao(colab) {
-      if (!colab) return false;
-      const normalizeStr = s =>
-        String(s || "")
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toUpperCase()
-          .trim();
-
-      const funcaoNorm = normalizeStr(colab.funcao);
-      const isFuncaoPermitida =
-        funcaoNorm.includes("LIDER") ||
-        funcaoNorm.includes("SUPERVISOR");
-
-      if (isFuncaoPermitida) return true;
-
-      // Fallback caso o colaborador esteja listado na coluna 'lider' da base
-      const nomeNorm = normalizeStr(colab.nome);
-      const lideresNaBase = allColaboradores.map(c => normalizeStr(c.lider)).filter(Boolean);
-      return lideresNaBase.some(l => l === nomeNorm || (nomeNorm.split(" ")[0].length >= 4 && l.startsWith(nomeNorm.split(" ")[0])));
-    }
-
     async function buscarColaboradorPorMatricula(mat) {
       const matClean = normalizeMatricula(mat);
       if (!matClean) return null;
 
-      // Primeiro tenta na memória já carregada
       let found = allColaboradores.find(
         c => normalizeMatricula(c.id_verzani) === matClean || normalizeMatricula(c.id_stellantis) === matClean
       );
       if (found) return found;
 
-      // Consulta direta no Supabase caso ainda não tenha carregado
       if (!supabaseClient) return null;
       const { data } = await supabaseClient
         .from("colaboradores")
@@ -331,7 +398,6 @@
       return data && data.length ? data[0] : null;
     }
 
-    // Pré-visualização ao sair do campo de matrícula no cadastro
     document.getElementById("reg-matricula").addEventListener("blur", async e => {
       const mat = normalizeMatricula(e.target.value);
       const previewBox = document.getElementById("reg-preview-box");
@@ -349,9 +415,10 @@
         return;
       }
 
-      const permitido = colab.situacao === "ATIVO" && isCargoLiderancaOuSupervisao(colab);
+      const perfil = getPerfilAcesso(colab);
+      const permitido = colab.situacao === "ATIVO" && perfil.permitido;
       previewNome.textContent = colab.nome;
-      previewCargo.textContent = `Função: ${colab.funcao || "Não informada"} · ${permitido ? "✓ Acesso Permitido" : "✕ Sem permissão de acesso"}`;
+      previewCargo.textContent = `Função: ${colab.funcao || "Não informada"} · ${permitido ? `✓ Perfil: ${perfil.label}` : "✕ Sem permissão de acesso"}`;
       previewBox.className = permitido
         ? "rounded-xl border border-[#00959e]/40 bg-teal-50/70 px-3.5 py-2.5 text-xs"
         : "rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs";
@@ -392,6 +459,11 @@
       localStorage.setItem("freq_leader_session", JSON.stringify(sess));
       document.getElementById("header-leader-name").textContent =
         `${sess.leaderName}${sess.matricula ? ` · Mat. ${sess.matricula}` : ""}`;
+      document.getElementById("header-role-badge").textContent = sess.roleLabel || "Chamada Diária";
+      document.getElementById("role-permission-pill").textContent = sess.podeDesligar
+        ? `${sess.roleLabel} · Gestão de Desligamento Ativa`
+        : (sess.roleLabel || "Liderança");
+
       document.getElementById("auth-screen").classList.add("hidden");
       document.getElementById("app-screen").classList.remove("hidden");
       document.getElementById("footer-submit").classList.remove("hidden");
@@ -402,8 +474,11 @@
       importBtn.classList.add("flex");
 
       document.getElementById("call-date").value = getTodaySaoPaulo();
-      const matched = matchLeaderOption(sess.leaderName);
-      if (matched) document.getElementById("call-leader").value = matched;
+      // Supervisores e Planejamento visualizam todos os líderes por padrão; Líder abre filtrado na sua equipe
+      if (!sess.podeDesligar) {
+        const matched = matchLeaderOption(sess.leaderName);
+        if (matched) document.getElementById("call-leader").value = matched;
+      }
 
       await loadFrequenciaDia();
     }
@@ -422,14 +497,15 @@
         .maybeSingle();
 
       if (error || !profile) {
-        showAuthFeedback("Matrícula não cadastrada no acesso. Clique em 'Cadastrar Acesso' acima para ativar sua senha.");
+        showAuthFeedback("Matrícula não cadastrada no acesso. Clique em 'Cadastrar Acesso' acima.");
         return;
       }
 
-      // Valida se o colaborador continua ativo e com cargo permitido na base
       const colab = await buscarColaboradorPorMatricula(mat);
-      if (colab && (colab.situacao !== "ATIVO" || !isCargoLiderancaOuSupervisao(colab))) {
-        showAuthFeedback("Acesso bloqueado: apenas Líderes e Supervisores ativos têm permissão neste painel.");
+      const perfil = colab ? getPerfilAcesso(colab) : { permitido: true, podeDesligar: false, label: "Liderança" };
+
+      if (colab && (colab.situacao !== "ATIVO" || !perfil.permitido)) {
+        showAuthFeedback("Acesso bloqueado: permitido apenas para Líderes, Supervisores e Programação/Planejamento ativos.");
         return;
       }
 
@@ -439,10 +515,15 @@
         return;
       }
 
-      await enterApp({ leaderName: profile.nome_completo, matricula: profile.matricula });
+      await enterApp({
+        leaderName: profile.nome_completo,
+        matricula: profile.matricula,
+        podeDesligar: perfil.podeDesligar,
+        roleLabel: perfil.label
+      });
     });
 
-    // SUBMIT: CADASTRO RESTRITO A LÍDERES E SUPERVISORES
+    // SUBMIT: CADASTRO RESTRITO
     document.getElementById("form-cadastro").addEventListener("submit", async e => {
       e.preventDefault();
       document.getElementById("auth-msg").classList.add("hidden");
@@ -469,7 +550,6 @@
       btn.textContent = "Validando permissão...";
 
       try {
-        // 1. Verifica se a matrícula já existe em lideres_perfil
         const { data: existente } = await supabaseClient
           .from("lideres_perfil")
           .select("matricula")
@@ -481,10 +561,9 @@
           return;
         }
 
-        // 2. Busca o colaborador na base oficial
         const colab = await buscarColaboradorPorMatricula(mat);
         if (!colab) {
-          showAuthFeedback("Matrícula não encontrada na Base Efetivo. Verifique o número informado.");
+          showAuthFeedback("Matrícula não encontrada na Base Efetivo.");
           return;
         }
 
@@ -493,15 +572,14 @@
           return;
         }
 
-        // 3. Bloqueia qualquer função que não seja Líder ou Supervisor
-        if (!isCargoLiderancaOuSupervisao(colab)) {
+        const perfil = getPerfilAcesso(colab);
+        if (!perfil.permitido) {
           showAuthFeedback(
-            `Acesso negado para a função "${colab.funcao || "Operacional"}". Apenas Líderes e Supervisores podem cadastrar acesso.`
+            `Acesso negado para a função "${colab.funcao || "Operacional"}". Permitido apenas para Líderes, Supervisores e Programação/Planejamento.`
           );
           return;
         }
 
-        // 4. Gera salt + hash SHA-256 e salva na tabela lideres_perfil
         const saltBytes = new Uint8Array(16);
         crypto.getRandomValues(saltBytes);
         const salt = Array.from(saltBytes).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -516,8 +594,13 @@
 
         if (insertErr) throw insertErr;
 
-        toast("Cadastro aprovado! Entrando no painel...");
-        await enterApp({ leaderName: colab.nome, matricula: mat });
+        toast(`Cadastro aprovado (${perfil.label})! Entrando no painel...`);
+        await enterApp({
+          leaderName: colab.nome,
+          matricula: mat,
+          podeDesligar: perfil.podeDesligar,
+          roleLabel: perfil.label
+        });
       } catch (err) {
         showAuthFeedback("Erro ao realizar cadastro: " + err.message);
       } finally {
@@ -541,14 +624,33 @@
       const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
       const lider = document.getElementById("call-leader").value;
 
-      const [regRes, envRes] = await Promise.all([
+      // Calcula data de corte de 180 dias atrás para validar elegibilidade de Folga Aniversário
+      const baseDt = parseIsoDate(dataRef) || new Date();
+      const dt180 = new Date(baseDt.getTime());
+      dt180.setDate(dt180.getDate() - 180);
+      const start180Iso = toIsoDate(dt180);
+
+      const [regRes, envRes, ft180Res] = await Promise.all([
         supabaseClient.from("registros_frequencia").select("*").eq("data_referencia", dataRef),
         lider
           ? supabaseClient.from("envios_lideres").select("*").eq("data_referencia", dataRef).eq("lider", lider).maybeSingle()
-          : Promise.resolve({ data: null })
+          : Promise.resolve({ data: null }),
+        supabaseClient
+          .from("registros_frequencia")
+          .select("colaborador_id,data_referencia")
+          .eq("codigo_apontado", "FT")
+          .gte("data_referencia", start180Iso)
+          .lt("data_referencia", dataRef)
       ]);
 
       registrosMap = new Map((regRes.data || []).map(r => [r.colaborador_id, r]));
+
+      faltas180Map = new Map();
+      (ft180Res.data || []).forEach(row => {
+        const list = faltas180Map.get(row.colaborador_id) || [];
+        list.push(row.data_referencia);
+        faltas180Map.set(row.colaborador_id, list);
+      });
 
       const statusEl = document.getElementById("footer-status-envio");
       if (envRes.data) {
@@ -582,12 +684,14 @@
     function renderTeamList() {
       const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
       const equipe = getEquipeFiltrada();
+      const podeDesligar = Boolean(session?.podeDesligar);
 
       let cP = 0, cFol = 0, cFer = 0, cAbs = 0, cHe = 0;
 
       equipe.forEach(c => {
         const reg = registrosMap.get(c.id);
-        const previsto = calcularStatusPrevisto(c, dataRef);
+        const fts = faltas180Map.get(c.id) || [];
+        const previsto = calcularStatusPrevisto(c, dataRef, fts);
         const atual = reg?.codigo_apontado || previsto;
         if (atual === "P") cP++;
         else if (atual === "FG" || atual === "FOL" || atual === "FA") cFol++;
@@ -599,7 +703,7 @@
       document.getElementById("mini-counters").innerHTML = `
         <div class="rounded-xl bg-emerald-50 p-2 border border-emerald-200"><strong class="block text-sm text-emerald-700">${cP}</strong><span class="text-[10px] font-bold text-emerald-900">Presentes</span></div>
         <div class="rounded-xl bg-orange-50 p-2 border border-[#e8621c]/30"><strong class="block text-sm text-[#c94e0e]">${cAbs}</strong><span class="text-[10px] font-bold text-[#9a3412]">Ausências</span></div>
-        <div class="rounded-xl bg-slate-100 p-2 border border-slate-200"><strong class="block text-sm text-[#003c49]">${cFol}</strong><span class="text-[10px] font-bold text-slate-600">Folgas</span></div>
+        <div class="rounded-xl bg-slate-100 p-2 border border-slate-200"><strong class="block text-sm text-[#003c49]">${cFol}</strong><span class="text-[10px] font-bold text-slate-600">Folgas/FA</span></div>
         <div class="rounded-xl bg-teal-50 p-2 border border-[#00959e]/30"><strong class="block text-sm text-[#007a85]">${cHe}</strong><span class="text-[10px] font-bold text-[#003c49]">H.E/Cob</span></div>
         <div class="rounded-xl bg-purple-50 p-2 border border-purple-200"><strong class="block text-sm text-purple-700">${cFer}</strong><span class="text-[10px] font-bold text-purple-900">Férias</span></div>
       `;
@@ -621,21 +725,29 @@
 
       const prevBadgeMap = {
         PREVISTO: '<span class="rounded-md bg-[#00959e]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#003c49]">ESCALADO</span>',
+        FA: '<span class="rounded-md bg-[#00959e] px-2 py-0.5 text-[10px] font-extrabold text-white">🎂 FOLGA ANIVERSÁRIO</span>',
         FG: '<span class="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">FOLGA ESCALA</span>',
         FER: '<span class="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-extrabold text-purple-800">FÉRIAS</span>'
       };
 
       document.getElementById("team-list").innerHTML = equipe.map(c => {
         const reg = registrosMap.get(c.id);
-        const previsto = calcularStatusPrevisto(c, dataRef);
-        let rawSel = reg?.codigo_apontado || (previsto === "FG" ? "FG" : previsto === "FER" ? "FER" : "");
+        const fts = faltas180Map.get(c.id) || [];
+        const anivInfo = avaliarFolgaAniversario(c, dataRef, fts);
+        const previsto = calcularStatusPrevisto(c, dataRef, fts);
+
+        let rawSel = reg?.codigo_apontado || (previsto === "FA" ? "FA" : previsto === "FG" ? "FG" : previsto === "FER" ? "FER" : "");
         if (rawSel === "FOL") rawSel = "FG";
         if (rawSel === "FO") rawSel = "AB";
         const selecionado = rawSel;
         const showObs = ["FT", "AT", "AB", "FA", "HE", "TR"].includes(selecionado);
 
+        const anivBloqueadoBadge = anivInfo.ehAniversario && !anivInfo.elegivel
+          ? `<span class="mt-1 inline-block rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-800" title="Sem direito à folga aniversário por falta injustificada nos últimos 180 dias">🎂 Aniversário (${escapeHtml(anivInfo.motivoBloqueio)})</span>`
+          : "";
+
         return `
-          <article class="rounded-2xl border ${selecionado ? "border-[#d5dedb]" : "border-[#f58220]"} bg-white p-3.5 shadow-sm">
+          <article class="rounded-2xl border ${selecionado === "FA" ? "border-[#00959e] bg-teal-50/20" : selecionado ? "border-[#d5dedb] bg-white" : "border-[#f58220] bg-white"} p-3.5 shadow-sm">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <p class="text-[11px] font-bold text-slate-500">
@@ -645,9 +757,17 @@
                 </p>
                 <h3 class="mt-0.5 text-sm font-extrabold text-[#00252e]">${escapeHtml(c.nome)}</h3>
                 <p class="text-[11px] text-slate-500">${escapeHtml(c.funcao || "-")} · ${escapeHtml(normalizeTurn(c.turno))} Turno · ${escapeHtml(c.cc_atuacao || "-")}</p>
+                ${anivBloqueadoBadge}
               </div>
-              <div class="text-right">
+              <div class="flex flex-col items-end gap-1.5">
                 ${prevBadgeMap[previsto] || ""}
+                ${podeDesligar ? `
+                  <button type="button"
+                    data-open-deslig="${c.id}"
+                    class="rounded-lg border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 hover:bg-rose-600 hover:text-white transition">
+                    🚫 Desligar
+                  </button>
+                ` : ""}
               </div>
             </div>
 
@@ -675,8 +795,8 @@
             <div class="${showObs ? "mt-2.5" : "hidden"}">
               <input type="text"
                 data-obs-colab="${c.id}"
-                value="${escapeHtml(reg?.observacao || "")}"
-                placeholder="Observação (ex.: Atestado 2 dias, folga aniversário, cobertura área Pintura...)"
+                value="${escapeHtml(reg?.observacao || (selecionado === "FA" && anivInfo.elegivel ? "Folga Aniversário automática (sem FT nos últimos 180 dias)" : ""))}"
+                placeholder="Observação (ex.: Atestado 2 dias, cobertura área Pintura...)"
                 class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#00959e] focus:bg-white focus:outline-none">
             </div>
 
@@ -722,7 +842,92 @@
           renderTeamList();
         });
       });
+
+      // Eventos do botão Desligar (Supervisor / Planejamento)
+      document.querySelectorAll("[data-open-deslig]").forEach(btn => {
+        btn.addEventListener("click", () => abrirModalDesligamento(btn.dataset.openDeslig));
+      });
     }
+
+    // ========================================================================
+    // MODAL E FLUXO DE DESLIGAMENTO (SUPERVISOR / PROGRAMAÇÃO & PLANEJAMENTO)
+    // ========================================================================
+    const modalDeslig = document.getElementById("modal-desligamento");
+
+    function abrirModalDesligamento(colabId) {
+      if (!session?.podeDesligar) {
+        toast("Apenas Supervisores e Programação/Planejamento podem registrar desligamentos.", "error");
+        return;
+      }
+      const colab = allColaboradores.find(c => c.id === colabId);
+      if (!colab) return;
+
+      document.getElementById("deslig-colab-id").value = colab.id;
+      document.getElementById("deslig-colab-nome").textContent = `${colab.nome} (ID VS: ${colab.id_verzani})`;
+      document.getElementById("deslig-colab-info").textContent =
+        `${colab.funcao || "-"} · ${normalizeTurn(colab.turno)} Turno · Líder: ${colab.lider || "-"}`;
+      document.getElementById("deslig-data").value = document.getElementById("call-date").value || getTodaySaoPaulo();
+      document.getElementById("deslig-motivo-select").value = "";
+      document.getElementById("deslig-motivo-outro").value = "";
+      document.getElementById("deslig-motivo-outro-wrap").classList.add("hidden");
+
+      modalDeslig.classList.remove("hidden");
+      modalDeslig.classList.add("flex");
+    }
+
+    document.getElementById("deslig-motivo-select").addEventListener("change", e => {
+      document.getElementById("deslig-motivo-outro-wrap").classList.toggle("hidden", e.target.value !== "OUTRO");
+    });
+
+    document.getElementById("btn-cancelar-deslig").addEventListener("click", () => {
+      modalDeslig.classList.add("hidden");
+      modalDeslig.classList.remove("flex");
+    });
+
+    document.getElementById("form-desligamento").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!session?.podeDesligar) return;
+
+      const colabId = document.getElementById("deslig-colab-id").value;
+      const dataDeslig = document.getElementById("deslig-data").value;
+      const selMotivo = document.getElementById("deslig-motivo-select").value;
+      const outroMotivo = document.getElementById("deslig-motivo-outro").value.trim().toUpperCase();
+      const motivoFinal = selMotivo === "OUTRO" ? (outroMotivo || "OUTRO") : selMotivo;
+
+      if (!dataDeslig || !motivoFinal) {
+        toast("Informe a data e o motivo do desligamento.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("btn-confirmar-deslig");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      try {
+        const { error } = await supabaseClient
+          .from("colaboradores")
+          .update({
+            situacao: "DESLIGADO",
+            data_desligamento: dataDeslig,
+            motivo_desligamento: motivoFinal,
+            updated_at: isoNow()
+          })
+          .eq("id", colabId);
+
+        if (error) throw error;
+
+        allColaboradores = allColaboradores.filter(c => c.id !== colabId);
+        modalDeslig.classList.add("hidden");
+        modalDeslig.classList.remove("flex");
+        renderTeamList();
+        toast("Colaborador marcado como DESLIGADO e removido do efetivo ativo!");
+      } catch (err) {
+        toast("Erro ao desligar colaborador: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Confirmar Desligamento";
+      }
+    });
 
     async function registrarApontamento(colabId, codigo, obsOverride = null) {
       if (!supabaseClient) return;
@@ -730,7 +935,8 @@
       const colab = allColaboradores.find(c => c.id === colabId);
       if (!colab) return;
 
-      const previsto = calcularStatusPrevisto(colab, dataRef);
+      const fts = faltas180Map.get(colabId) || [];
+      const previsto = calcularStatusPrevisto(colab, dataRef, fts);
       const existing = registrosMap.get(colabId);
       const observacao = obsOverride !== null ? obsOverride : (existing?.observacao || null);
 
@@ -760,7 +966,7 @@
       renderTeamList();
     }
 
-    // Confirmar Todos Escalados como Presente (P)
+    // Confirmar Todos Escalados como Presente (P) - preserva Folga Aniversário (FA) automática
     document.getElementById("btn-confirmar-todos").addEventListener("click", async () => {
       if (!supabaseClient) return;
       const btn = document.getElementById("btn-confirmar-todos");
@@ -773,7 +979,8 @@
         const upserts = [];
 
         equipe.forEach(c => {
-          const previsto = calcularStatusPrevisto(c, dataRef);
+          const fts = faltas180Map.get(c.id) || [];
+          const previsto = calcularStatusPrevisto(c, dataRef, fts);
           const existing = registrosMap.get(c.id);
           if (previsto === "PREVISTO" && !existing) {
             upserts.push({
@@ -782,6 +989,17 @@
               status_previsto: "PREVISTO",
               codigo_apontado: "P",
               observacao: null,
+              lider_lancamento: session?.leaderName || c.lider || null,
+              matricula_lancamento: session?.matricula || null,
+              updated_at: isoNow()
+            });
+          } else if (previsto === "FA" && !existing) {
+            upserts.push({
+              colaborador_id: c.id,
+              data_referencia: dataRef,
+              status_previsto: "FA",
+              codigo_apontado: "FA",
+              observacao: "Folga Aniversário automática (sem FT nos últimos 180 dias)",
               lider_lancamento: session?.leaderName || c.lider || null,
               matricula_lancamento: session?.matricula || null,
               updated_at: isoNow()
@@ -802,7 +1020,7 @@
         if (error) throw error;
         (data || []).forEach(r => registrosMap.set(r.colaborador_id, r));
         renderTeamList();
-        toast(`${upserts.length} colaborador(es) confirmado(s) como Presente!`);
+        toast(`${upserts.length} colaborador(es) confirmado(s)!`);
       } catch (err) {
         toast(err.message, "error");
       } finally {
@@ -833,9 +1051,12 @@
         let p = 0, abs = 0, fol = 0, he = 0;
 
         equipe.forEach(c => {
-          const previsto = calcularStatusPrevisto(c, dataRef);
+          const fts = faltas180Map.get(c.id) || [];
+          const previsto = calcularStatusPrevisto(c, dataRef, fts);
           const reg = registrosMap.get(c.id);
-          const finalCod = reg?.codigo_apontado || (previsto === "FG" ? "FG" : previsto === "FER" ? "FER" : "P");
+          const finalCod =
+            reg?.codigo_apontado ||
+            (previsto === "FA" ? "FA" : previsto === "FG" ? "FG" : previsto === "FER" ? "FER" : "P");
 
           if (finalCod === "P") p++;
           else if (["FT", "AT", "AB", "FO"].includes(finalCod)) abs++;
@@ -848,6 +1069,7 @@
               data_referencia: dataRef,
               status_previsto: previsto,
               codigo_apontado: finalCod,
+              observacao: finalCod === "FA" ? "Folga Aniversário automática (sem FT nos últimos 180 dias)" : null,
               lider_lancamento: lider,
               matricula_lancamento: session?.matricula || null,
               updated_at: isoNow()
@@ -894,14 +1116,14 @@
     });
 
     // ========================================================================
-    // IMPORTAÇÃO DIRETA DA PLANILHA BASE EFETIVO.xlsx (NO PAINEL DO LÍDER)
+    // IMPORTAÇÃO DIRETA DA PLANILHA BASE EFETIVO.xlsx (COM Dt.Nascimento E DESLIGAMENTO)
     // ========================================================================
     function excelSerialToIso(val) {
       if (!val) return null;
       if (val instanceof Date && !Number.isNaN(val.getTime())) {
         return toIsoDate(new Date(val.getFullYear(), val.getMonth(), val.getDate(), 12, 0, 0));
       }
-      if (typeof val === "number" && val > 20000) {
+      if (typeof val === "number" && val > 1000) {
         const utcDays = Math.floor(val - 25569);
         const d = new Date(utcDays * 86400 * 1000);
         return toIsoDate(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12, 0, 0));
@@ -940,9 +1162,12 @@
 
         const iId = idxOf("ID");
         const iNome = idxOf("Nome do Funcionário");
+        const iNasc = headers.findIndex(h => h.toLowerCase().includes("nascimento"));
         const iFuncao = idxOf("Função");
         const iAdm = idxOf("Dt. Admissão");
         const iSit = idxOf("Situação");
+        const iMotivoDeslig = headers.findIndex(h => h.toLowerCase().includes("motivo desligamento"));
+        const iDataDeslig = headers.findIndex(h => h.toLowerCase().includes("data desligamento"));
         const iStel = idxOf("ID STELLANTIS");
         const iGen = idxOf("Genero");
         const iTurno = idxOf("Turno");
@@ -969,9 +1194,12 @@
           payloadMap.set(idVerzani, {
             id_verzani: idVerzani,
             nome: nome.toUpperCase(),
+            dt_nascimento: iNasc >= 0 ? excelSerialToIso(row[iNasc]) : null,
             funcao: row[iFuncao] ? String(row[iFuncao]).trim() : null,
             dt_admissao: excelSerialToIso(row[iAdm]),
             situacao: row[iSit] ? String(row[iSit]).trim().toUpperCase() : "ATIVO",
+            motivo_desligamento: iMotivoDeslig >= 0 && row[iMotivoDeslig] ? String(row[iMotivoDeslig]).trim().toUpperCase() : null,
+            data_desligamento: iDataDeslig >= 0 ? excelSerialToIso(row[iDataDeslig]) : null,
             id_stellantis: row[iStel] != null && String(row[iStel]).trim() !== "" ? String(row[iStel]).trim() : null,
             genero: row[iGen] ? String(row[iGen]).trim() : null,
             turno: normalizeTurn(row[iTurno]),
@@ -1004,7 +1232,7 @@
 
         toast(`Base atualizada: ${records.length} registro(s) sincronizado(s)!`);
         await loadColaboradores();
-        if (session?.leaderName) {
+        if (session?.leaderName && !session?.podeDesligar) {
           const matched = matchLeaderOption(session.leaderName);
           if (matched) document.getElementById("call-leader").value = matched;
         }
