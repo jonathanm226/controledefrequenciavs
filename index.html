@@ -43,21 +43,21 @@
   <!-- TOPO EXECUTIVO -->
   <header class="sticky top-0 z-30 border-b border-[#d5dedb] bg-white/95 backdrop-blur shadow-sm">
     <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <div class="flex items-center gap-3.5">
-        <!-- LOGO VERZANI & SANDRINI OTIMIZADA -->
-        <div class="flex h-12 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#d5dedb] bg-[#eff1ed] px-1.5 shadow-xs">
-          <img src="icon-verzani-sandrini-512.png" alt="Verzani & Sandrini" class="h-full w-full scale-[1.38] object-contain"
+      <div class="flex items-center gap-3">
+        <!-- LOGO VERZANI & SANDRINI INTEGRADA -->
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-white p-1 shadow-xs">
+          <img src="icon-verzani-sandrini-512.png" alt="Verzani & Sandrini" class="h-full w-full scale-[1.18] object-contain"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-          <svg style="display:none" viewBox="0 0 64 64" class="h-9 w-9" fill="none">
+          <svg style="display:none" viewBox="0 0 64 64" class="h-8 w-8" fill="none">
             <path d="M10 32L26 16C30 12 36 12 40 16L54 30H38L32 24L22 32H10Z" fill="#00959e"/>
             <path d="M10 32L26 16C28 14 31 13 33 13L22 32H10Z" fill="#003c49"/>
             <path d="M54 32L38 48C34 52 28 52 24 48L10 34H26L32 40L42 32H54Z" fill="#e8621c"/>
             <path d="M54 32L38 48C36 50 33 51 31 51L42 32H54Z" fill="#f58220"/>
           </svg>
         </div>
-        <div>
+        <div class="border-l border-slate-200 pl-3">
           <p class="text-[11px] font-extrabold uppercase tracking-widest text-[#00959e]">Gestão Operacional</p>
-          <h1 class="text-base sm:text-lg font-extrabold text-[#003c49]">Controle de Frequência & Absenteísmo</h1>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight text-[#003c49]">Controle de Frequência & Absenteísmo</h1>
         </div>
       </div>
 
@@ -106,12 +106,9 @@
         </label>
 
         <label class="text-xs font-bold text-[#003c49]">
-          Contrato / Frente
+          Centro de Custo
           <select id="filter-contrato" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#00959e] focus:outline-none">
-            <option value="">Todos os Contratos</option>
-            <option value="Limpeza Técnica">Limpeza Técnica</option>
-            <option value="Convencional">Convencional</option>
-            <option value="Áreas Verdes">Áreas Verdes</option>
+            <option value="">Todos os Centros de Custo</option>
           </select>
         </label>
 
@@ -375,7 +372,7 @@
     let registrosMes = [];
     let enviosPeriodo = [];
     let parametrosContrato = [];
-    let faltas180Index = new Map(); // colaborador_id -> ['YYYY-MM-DD', ...] de FT nos últimos 180 dias
+    let faltas180Index = new Map();
     let chartAreasInstance = null;
     let chartLideresInstance = null;
 
@@ -430,7 +427,6 @@
       if (shouldReload) loadPeriodData();
     }
 
-    // Navegação entre abas
     document.querySelectorAll(".view-tab").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".view-tab").forEach(b => {
@@ -450,7 +446,6 @@
       });
     });
 
-    // Inicialização
     document.addEventListener("DOMContentLoaded", async () => {
       const today = getTodaySaoPaulo();
       syncPeriodInputs(today, today, false);
@@ -549,6 +544,17 @@
     }
 
     function populateFilterSelects() {
+      const ccNomeSel = document.getElementById("filter-contrato");
+      const curCcNome = ccNomeSel.value;
+      const centrosCusto = [...new Set(
+        colaboradores
+          .map(c => c.centro_custo_nome || c.contrato || inferContratoFromCC(c.cc_atuacao))
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      ccNomeSel.innerHTML = '<option value="">Todos os Centros de Custo</option>' +
+        centrosCusto.map(cc => `<option value="${escapeHtml(cc)}">${escapeHtml(cc)}</option>`).join("");
+      if (centrosCusto.includes(curCcNome)) ccNomeSel.value = curCcNome;
+
       const liderSel = document.getElementById("filter-lider");
       const curLider = liderSel.value;
       const lideres = [...new Set(colaboradores.map(c => c.lider).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -616,16 +622,16 @@
     }
 
     function getFilteredColaboradores() {
-      const fContrato = document.getElementById("filter-contrato").value;
+      const fCentroCusto = document.getElementById("filter-contrato").value;
       const fTurno = document.getElementById("filter-turno").value;
       const fLider = document.getElementById("filter-lider").value;
       const fCc = document.getElementById("filter-cc").value;
 
       return colaboradores.filter(c => {
-        const contrato = c.contrato || inferContratoFromCC(c.cc_atuacao);
+        const centroCusto = c.centro_custo_nome || c.contrato || inferContratoFromCC(c.cc_atuacao);
         const turno = normalizeTurn(c.turno);
         return (
-          (!fContrato || contrato === fContrato) &&
+          (!fCentroCusto || centroCusto === fCentroCusto) &&
           (!fTurno || turno === fTurno) &&
           (!fLider || c.lider === fLider) &&
           (!fCc || c.cc_atuacao === fCc)
@@ -837,7 +843,6 @@
       document.getElementById("lista-status-lideres").innerHTML =
         lideresHtml || '<p class="text-xs text-slate-400">Nenhum líder encontrado na base filtrada.</p>';
 
-      // Lista ocorrências registradas + Folgas Aniversário previstas automaticamente no período
       const ocorrencias = [];
       const seenKey = new Set();
 
@@ -936,9 +941,6 @@
       });
     }
 
-    // ========================================================================
-    // MAPA DE FREQUÊNCIA MENSAL (GRADE VISUAL 4x2 / 5x2 + FOLGA ANIVERSÁRIO)
-    // ========================================================================
     async function loadMapaMensal() {
       if (!supabaseClient) return;
       const ym = document.getElementById("mapa-mes").value || getTodaySaoPaulo().slice(0, 7);
@@ -1044,9 +1046,6 @@
       document.getElementById("tabela-mapa-mensal").innerHTML = headHtml + bodyHtml + "</tbody>";
     }
 
-    // ========================================================================
-    // ABA BASE EFETIVO & EDIÇÃO RÁPIDA DE ÚLTIMA FOLGA / ESCALA
-    // ========================================================================
     function renderTabelaEfetivo() {
       const q = document.getElementById("busca-efetivo").value.trim().toLowerCase();
       const list = getFilteredColaboradores().filter(c =>
@@ -1102,9 +1101,6 @@
       });
     }
 
-    // ========================================================================
-    // EXPORTAÇÃO PARA EXCEL GERENCIAL (SUPORTA QUALQUER PERÍODO)
-    // ========================================================================
     document.getElementById("export-excel-btn").addEventListener("click", () => {
       const today = getTodaySaoPaulo();
       const startIso = document.getElementById("filter-date-start").value || today;
@@ -1126,6 +1122,8 @@
             "ID Stellantis": c.id_stellantis || "",
             Colaborador: c.nome,
             "Dt. Nascimento": formatDatePt(c.dt_nascimento),
+            "C.Custo/OI": c.centro_custo_oi || "",
+            "Centro de Custo": c.centro_custo_nome || "",
             Função: c.funcao || "",
             Turno: `${normalizeTurn(c.turno)} Turno`,
             Líder: c.lider || "",
