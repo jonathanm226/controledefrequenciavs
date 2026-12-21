@@ -785,6 +785,12 @@
       populateFilterSelects();
     }
 
+    if (typeof normalizeCentroCusto !== "function") {
+      window.normalizeCentroCusto = function (val) {
+        return String(val || "").trim().replace(/\s+/g, " ").toUpperCase();
+      };
+    }
+
     function getColaboradorCentroCusto(c) {
       const raw = String(c.centro_custo_nome || "").trim().replace(/\s+/g, " ");
       return raw || "SEM CENTRO DE CUSTO";
