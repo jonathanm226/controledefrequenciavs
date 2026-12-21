@@ -1146,7 +1146,8 @@
         const iNome = idxOf("Nome do Funcionário");
         const iNasc = headers.findIndex(h => h.toLowerCase().includes("nascimento"));
         const iCcOi = headers.findIndex(h => h.toLowerCase().includes("c.custo"));
-        const iCcNome = headers.findIndex(h => h.toLowerCase().includes("centro de custo"));
+        const iCcNomeExact = idxOf("Centro de Custo");
+        const iCcNome = iCcNomeExact >= 0 ? iCcNomeExact : headers.findIndex(h => h.toLowerCase().includes("centro de custo"));
         const iFuncao = idxOf("Função");
         const iAdm = idxOf("Dt. Admissão");
         const iSit = idxOf("Situação");
@@ -1180,7 +1181,7 @@
             nome: nome.toUpperCase(),
             dt_nascimento: iNasc >= 0 ? excelSerialToIso(row[iNasc]) : null,
             centro_custo_oi: iCcOi >= 0 && row[iCcOi] != null ? String(row[iCcOi]).replace(/\.0$/, "").trim() : null,
-            centro_custo_nome: iCcNome >= 0 && row[iCcNome] ? String(row[iCcNome]).trim().toUpperCase() : null,
+            centro_custo_nome: iCcNome >= 0 && row[iCcNome] ? normalizeCentroCusto(row[iCcNome]) : null,
             funcao: row[iFuncao] ? String(row[iFuncao]).trim() : null,
             dt_admissao: excelSerialToIso(row[iAdm]),
             situacao: row[iSit] ? String(row[iSit]).trim().toUpperCase() : "ATIVO",
@@ -1189,14 +1190,14 @@
             id_stellantis: row[iStel] != null && String(row[iStel]).trim() !== "" ? String(row[iStel]).trim() : null,
             genero: row[iGen] ? String(row[iGen]).trim() : null,
             turno: normalizeTurn(row[iTurno]),
-            lider: row[iLider] ? String(row[iLider]).trim().toUpperCase() : null,
+            lider: row[iLider] ? normalizeCentroCusto(row[iLider]) : null,
             data_ultima_folga: excelSerialToIso(row[iFolga]),
             dias_trabalho: dTrabRaw === 4 ? 4 : 5,
             dias_folga: dFolgaRaw > 0 && dFolgaRaw <= 5 ? dFolgaRaw : 2,
             dia_semana_folga: row[iDSem] != null ? String(row[iDSem]).trim() : null,
             ferias_inicio: excelSerialToIso(row[iFerias]),
             ferias_dias: Number(row[iDiasFerias]) > 0 ? Number(row[iDiasFerias]) : null,
-            cc_atuacao: row[iCC] ? String(row[iCC]).trim().toUpperCase() : null,
+            cc_atuacao: row[iCC] ? normalizeCentroCusto(row[iCC]) : null,
             updated_at: isoNow()
           });
         }
