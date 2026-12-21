@@ -182,6 +182,10 @@ function calcularStatusPrevisto(colab, targetIso, faltasInjustificadasDatas = []
   return "PREVISTO";
 }
 
+function normalizeCentroCusto(val) {
+  return String(val || "").trim().replace(/\s+/g, " ").toUpperCase();
+}
+
 function inferContratoFromCC(cc) {
   const v = String(cc || "").toUpperCase();
   if (v.includes("VERDE") || v.includes("JARDIN")) return "Áreas Verdes";
