@@ -646,12 +646,16 @@
       document.getElementById("filter-turno").value = "";
       document.getElementById("filter-lider").value = "";
       document.getElementById("filter-cc").value = "";
+      updateDependentFilters();
       const today = getTodaySaoPaulo();
       syncPeriodInputs(today, today, true);
     });
 
     ["filter-contrato", "filter-turno", "filter-lider", "filter-cc"].forEach(id => {
       document.getElementById(id).addEventListener("change", () => {
+        if (id === "filter-contrato" || id === "filter-turno") {
+          updateDependentFilters();
+        }
         renderDashboard();
         if (!document.getElementById("view-mapa").classList.contains("hidden")) renderMapaMensal();
         if (!document.getElementById("view-efetivo").classList.contains("hidden")) renderTabelaEfetivo();
@@ -710,11 +714,12 @@
 
     function prepareMapaPrintMeta() {
       const { startIso, endIso } = getMapaPeriod();
+      const contrato = document.getElementById("filter-contrato").value || "Todos";
       const lider = document.getElementById("filter-lider").value || "Todos";
       const turno = document.getElementById("filter-turno").value || "Todos";
       const cc = document.getElementById("filter-cc").value || "Todas";
       document.getElementById("mapa-print-meta").textContent =
-        `Período: ${formatDatePt(startIso)} a ${formatDatePt(endIso)} · Líder: ${lider} · Turno: ${turno} · Área: ${cc}`;
+        `Contrato: ${contrato} · Período: ${formatDatePt(startIso)} a ${formatDatePt(endIso)} · Líder: ${lider} · Turno: ${turno} · Área: ${cc}`;
       const now = new Date();
       document.getElementById("mapa-print-emissao").textContent =
         `Emissão: ${now.toLocaleDateString("pt-BR")} ${now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
@@ -780,31 +785,70 @@
       populateFilterSelects();
     }
 
+    function getColaboradorCentroCusto(c) {
+      const raw = String(c.centro_custo_nome || "").trim().replace(/\s+/g, " ");
+      return raw || "SEM CENTRO DE CUSTO";
+    }
+
     function populateFilterSelects() {
       const ccNomeSel = document.getElementById("filter-contrato");
       const curCcNome = ccNomeSel.value;
-      const centrosCusto = [...new Set(
-        colaboradores
-          .map(c => (c.centro_custo_nome || c.contrato || inferContratoFromCC(c.cc_atuacao)).trim())
-          .filter(Boolean)
-      )].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const ccMap = new Map();
+      colaboradores.forEach(c => {
+        const display = getColaboradorCentroCusto(c);
+        const norm = normalizeCentroCusto(display);
+        if (!ccMap.has(norm)) ccMap.set(norm, display);
+      });
+      const centrosCusto = Array.from(ccMap.values()).sort((a, b) => a.localeCompare(b, "pt-BR"));
       ccNomeSel.innerHTML = '<option value="">Todos os Centros de Custo</option>' +
         centrosCusto.map(cc => `<option value="${escapeHtml(cc)}">${escapeHtml(cc)}</option>`).join("");
-      if (centrosCusto.includes(curCcNome)) ccNomeSel.value = curCcNome;
+      const matchedCc = centrosCusto.find(cc => normalizeCentroCusto(cc) === normalizeCentroCusto(curCcNome));
+      ccNomeSel.value = matchedCc || "";
+
+      updateDependentFilters();
+    }
+
+    function updateDependentFilters() {
+      const fContrato = document.getElementById("filter-contrato").value;
+      const fTurno = document.getElementById("filter-turno").value;
+      const base = colaboradores.filter(c => {
+        const ccNorm = normalizeCentroCusto(getColaboradorCentroCusto(c));
+        const turno = normalizeTurn(c.turno);
+        return (
+          (!fContrato || ccNorm === normalizeCentroCusto(fContrato)) &&
+          (!fTurno || turno === fTurno)
+        );
+      });
 
       const liderSel = document.getElementById("filter-lider");
       const curLider = liderSel.value;
-      const lideres = [...new Set(colaboradores.map(c => c.lider).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const liderMap = new Map();
+      base.forEach(c => {
+        const raw = String(c.lider || "").trim().replace(/\s+/g, " ");
+        if (!raw) return;
+        const norm = normalizeCentroCusto(raw);
+        if (!liderMap.has(norm)) liderMap.set(norm, raw);
+      });
+      const lideres = Array.from(liderMap.values()).sort((a, b) => a.localeCompare(b, "pt-BR"));
       liderSel.innerHTML = '<option value="">Todos os Líderes</option>' +
         lideres.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
-      if (lideres.includes(curLider)) liderSel.value = curLider;
+      const matchedLider = lideres.find(l => normalizeCentroCusto(l) === normalizeCentroCusto(curLider));
+      liderSel.value = matchedLider || "";
 
       const ccSel = document.getElementById("filter-cc");
       const curCc = ccSel.value;
-      const ccs = [...new Set(colaboradores.map(c => c.cc_atuacao).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const areaMap = new Map();
+      base.forEach(c => {
+        const raw = String(c.cc_atuacao || "").trim().replace(/\s+/g, " ");
+        if (!raw) return;
+        const norm = normalizeCentroCusto(raw);
+        if (!areaMap.has(norm)) areaMap.set(norm, raw);
+      });
+      const ccs = Array.from(areaMap.values()).sort((a, b) => a.localeCompare(b, "pt-BR"));
       ccSel.innerHTML = '<option value="">Todas as Áreas</option>' +
         ccs.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
-      if (ccs.includes(curCc)) ccSel.value = curCc;
+      const matchedArea = ccs.find(a => normalizeCentroCusto(a) === normalizeCentroCusto(curCc));
+      ccSel.value = matchedArea || "";
     }
 
     async function loadFaltas180Janela(startIso, endIso) {
@@ -865,13 +909,13 @@
       const fCc = document.getElementById("filter-cc").value;
 
       return colaboradores.filter(c => {
-        const centroCusto = (c.centro_custo_nome || c.contrato || inferContratoFromCC(c.cc_atuacao)).trim();
+        const centroCusto = getColaboradorCentroCusto(c);
         const turno = normalizeTurn(c.turno);
         return (
-          (!fCentroCusto || centroCusto === fCentroCusto) &&
+          (!fCentroCusto || normalizeCentroCusto(centroCusto) === normalizeCentroCusto(fCentroCusto)) &&
           (!fTurno || turno === fTurno) &&
-          (!fLider || c.lider === fLider) &&
-          (!fCc || c.cc_atuacao === fCc)
+          (!fLider || normalizeCentroCusto(c.lider) === normalizeCentroCusto(fLider)) &&
+          (!fCc || normalizeCentroCusto(c.cc_atuacao) === normalizeCentroCusto(fCc))
         );
       });
     }
@@ -911,7 +955,7 @@
       const linhasTurno = turnos.map(t => {
         const colabsTurno = list.filter(c => normalizeTurn(c.turno) === t);
         const moContratualBase = parametrosContrato
-          .filter(p => (!fContrato || p.contrato === fContrato) && normalizeTurn(p.turno) === t)
+          .filter(p => (!fContrato || normalizeCentroCusto(p.contrato) === normalizeCentroCusto(fContrato)) && normalizeTurn(p.turno) === t)
           .reduce((acc, p) => acc + Number(p.mo_contratual || 0), 0);
 
         const moAtivaBase = colabsTurno.length;
