@@ -785,7 +785,7 @@
       const curCcNome = ccNomeSel.value;
       const centrosCusto = [...new Set(
         colaboradores
-          .map(c => (c.centro_custo_nome || "").trim())
+          .map(c => (c.centro_custo_nome || c.contrato || inferContratoFromCC(c.cc_atuacao)).trim())
           .filter(Boolean)
       )].sort((a, b) => a.localeCompare(b, "pt-BR"));
       ccNomeSel.innerHTML = '<option value="">Todos os Centros de Custo</option>' +
@@ -865,7 +865,7 @@
       const fCc = document.getElementById("filter-cc").value;
 
       return colaboradores.filter(c => {
-        const centroCusto = (c.centro_custo_nome || "").trim();
+        const centroCusto = (c.centro_custo_nome || c.contrato || inferContratoFromCC(c.cc_atuacao)).trim();
         const turno = normalizeTurn(c.turno);
         return (
           (!fCentroCusto || centroCusto === fCentroCusto) &&
