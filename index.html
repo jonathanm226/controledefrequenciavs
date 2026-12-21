@@ -791,9 +791,20 @@
       };
     }
 
+    const CENTRO_CUSTO_MAP = {
+      "400116258": "STELLANTIS - BETIM LIMPEZA TÉCNICA",
+      "400116259": "BETIM LIMPEZA CIVIL",
+      "400116260": "STELLANTIS ÁREAS VERDE",
+      "400116262": "PWT LIMPEZA TÉCNICA"
+    };
+
     function getColaboradorCentroCusto(c) {
-      const raw = String(c.centro_custo_nome || "").trim().replace(/\s+/g, " ");
-      return raw || "SEM CENTRO DE CUSTO";
+      const nome = String(c.centro_custo_nome || "").trim().replace(/\s+/g, " ");
+      if (nome) return nome;
+      const oi = String(c.centro_custo_oi || "").replace(/\.0$/, "").trim();
+      if (oi && CENTRO_CUSTO_MAP[oi]) return CENTRO_CUSTO_MAP[oi];
+      if (oi) return oi;
+      return "SEM CENTRO DE CUSTO";
     }
 
     function populateFilterSelects() {
