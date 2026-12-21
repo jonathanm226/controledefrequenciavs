@@ -1626,21 +1626,116 @@
       const list = getFilteredColaboradores();
       const regIndex = new Map(registrosPeriodo.map(r => [`${r.colaborador_id}_${r.data_referencia}`, r]));
 
+      const fContrato = document.getElementById("filter-contrato").value || "Todos os Centros de Custo";
+      const fTurno = document.getElementById("filter-turno").value ? `${document.getElementById("filter-turno").value} Turno` : "Todos os Turnos";
+      const fLider = document.getElementById("filter-lider").value || "Todos os Líderes";
+      const fCc = document.getElementById("filter-cc").value || "Todas as Áreas";
+
+      const state = lastDashboardState;
+      const wb = XLSX.utils.book_new();
+
+      // ABA 1: RESUMO DASHBOARD (espelho do painel online)
+      const aoa = [
+        ["GESTÃO OPERACIONAL - CONTROLE DE FREQUÊNCIA & ABSENTEÍSMO"],
+        [`Período: ${formatDatePt(startIso)} até ${formatDatePt(endIso)} (${dates.length} dia(s))`, "", "", `Gerado em: ${new Date().toLocaleString("pt-BR")}`],
+        [`Filtros: Centro de Custo: ${fContrato} | Turno: ${fTurno} | Líder: ${fLider} | Área: ${fCc}`],
+        [],
+        ["INDICADORES PRINCIPAIS (KPIs)"],
+        ["Indicador", "Valor", "Detalhe / Meta"],
+        [
+          dates.length === 1 ? "% Absenteísmo Dia" : `% Absenteísmo (${dates.length}d)`,
+          state ? formatPct(state.tot.pctAbs) : "0,00%",
+          "Meta: 2,80%"
+        ],
+        [
+          "MO Contratual / Ativa",
+          state ? `${state.tot.moContratual} / ${state.tot.moAtiva}` : "0 / 0",
+          state ? `Delta MO: ${state.tot.deltaMo >= 0 ? "+" : ""}${state.tot.deltaMo}` : "Delta MO: 0"
+        ],
+        [
+          dates.length === 1 ? "MO Prevista Dia" : `MO Prevista (${dates.length}d)`,
+          state ? state.tot.previstos : 0,
+          state ? `Folgas/FA: ${state.tot.folgas} | Férias: ${state.tot.ferias}` : ""
+        ],
+        [
+          "Presenças Reais",
+          state ? state.presentesReais : 0,
+          state ? `H.E / Cobertura: ${state.tot.he}` : ""
+        ],
+        [
+          "Total Absenteísmo",
+          state ? state.tot.totalAbs : 0,
+          state ? `FT: ${state.tot.ft} | AT: ${state.tot.at} | AB: ${state.tot.ab}` : ""
+        ],
+        [
+          "Envios dos Líderes",
+          document.getElementById("kpi-envios")?.textContent || "0 / 0",
+          document.getElementById("kpi-envios-sub")?.textContent || ""
+        ],
+        [],
+        ["QUADRO CONSOLIDADO DE ABSENTEÍSMO POR TURNO E FRENTE"],
+        [
+          "Turno", "MO Contratual", "Delta MO", "Folgas/FA", "Férias", "H.E / Cob.",
+          dates.length === 1 ? "MO Prev. DIA" : "MO Prev. PERÍODO",
+          "Funilaria", "Prensas", "Montagem", "Pintura", "Pintores", "Operadores", "Outros",
+          "TOTAL", "% TURNO"
+        ]
+      ];
+
+      if (state) {
+        const pushRow = (r) => {
+          aoa.push([
+            r.turno,
+            r.moContratual,
+            r.deltaMo,
+            r.folgas,
+            r.ferias,
+            r.he,
+            r.previstos,
+            r.buckets.funilaria || 0,
+            r.buckets.prensas || 0,
+            r.buckets.montagem || 0,
+            r.buckets.pintura || 0,
+            r.buckets.pintores || 0,
+            r.buckets.operadores || 0,
+            r.buckets.outros || 0,
+            r.totalAbs,
+            formatPct(r.pctAbs)
+          ]);
+        };
+        state.linhasTurno.forEach(pushRow);
+        pushRow({ turno: "Total Geral", ...state.tot });
+      }
+
+      const wsResumo = XLSX.utils.aoa_to_sheet(aoa);
+      wsResumo["!cols"] = [
+        { wch: 24 }, { wch: 15 }, { wch: 28 }, { wch: 12 }, { wch: 10 }, { wch: 12 },
+        { wch: 16 }, { wch: 11 }, { wch: 10 }, { wch: 11 }, { wch: 10 }, { wch: 10 },
+        { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 12 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsResumo, "Resumo_Dashboard");
+
+      // ABA 2 e 3: OCORRÊNCIAS E FREQUÊNCIA DETALHADA
       const exportRows = [];
+      const ocorrenciasRows = [];
       dates.forEach(dataRef => {
         list.forEach(c => {
           const reg = regIndex.get(`${c.id}_${dataRef}`);
           const fts = faltas180Index.get(c.id) || [];
           const previsto = calcularStatusPrevisto(c, dataRef, fts);
           const statusFinal = reg?.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : previsto;
-          exportRows.push({
+          const obs =
+            reg?.observacao ||
+            (statusFinal === "FA" ? "Folga Aniversário automática (sem FT nos últimos 180 dias)" : "");
+
+          const rowObj = {
             Data: formatDatePt(dataRef),
             "ID Verzani": c.id_verzani,
             "ID Stellantis": c.id_stellantis || "",
             Colaborador: c.nome,
             "Dt. Nascimento": formatDatePt(c.dt_nascimento),
             "C.Custo/OI": c.centro_custo_oi || "",
-            "Centro de Custo": c.centro_custo_nome || "",
+            "Centro de Custo": getColaboradorCentroCusto(c),
             Função: c.funcao || "",
             Turno: `${normalizeTurn(c.turno)} Turno`,
             Líder: c.lider || "",
@@ -1648,19 +1743,46 @@
             Escala: formatEscalaLabel(c),
             "Previsto Escala": previsto,
             "Status Apontado": statusFinal,
-            Observação:
-              reg?.observacao ||
-              (statusFinal === "FA" ? "Folga Aniversário automática (sem FT nos últimos 180 dias)" : "")
-          });
+            Observação: obs
+          };
+          exportRows.push(rowObj);
+
+          if (["FT", "AT", "AB", "FA", "HE", "TR"].includes(statusFinal)) {
+            ocorrenciasRows.push({
+              Data: formatDatePt(dataRef),
+              "ID Verzani": c.id_verzani,
+              Colaborador: c.nome,
+              Turno: `${normalizeTurn(c.turno)} Turno`,
+              Líder: c.lider || "",
+              "CC Atuação": c.cc_atuacao || "",
+              Função: c.funcao || "",
+              Status: statusFinal,
+              Observação: obs
+            });
+          }
         });
       });
 
-      const ws = XLSX.utils.json_to_sheet(exportRows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Frequencia_Periodo");
+      if (ocorrenciasRows.length > 0) {
+        const wsOcor = XLSX.utils.json_to_sheet(ocorrenciasRows);
+        wsOcor["!cols"] = [
+          { wch: 12 }, { wch: 12 }, { wch: 32 }, { wch: 12 }, { wch: 18 },
+          { wch: 22 }, { wch: 24 }, { wch: 10 }, { wch: 36 }
+        ];
+        XLSX.utils.book_append_sheet(wb, wsOcor, "Ocorrencias_Periodo");
+      }
+
+      const wsDet = XLSX.utils.json_to_sheet(exportRows);
+      wsDet["!cols"] = [
+        { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 32 }, { wch: 14 },
+        { wch: 14 }, { wch: 30 }, { wch: 24 }, { wch: 12 }, { wch: 18 },
+        { wch: 22 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 36 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsDet, "Frequencia_Detalhada");
+
       const suffix = startIso === endIso ? startIso : `${startIso}_a_${endIso}`;
-      XLSX.writeFile(wb, `frequencia_${suffix}.xlsx`);
-      toast("Planilha exportada com sucesso!");
+      XLSX.writeFile(wb, `relatorio_absenteismo_${suffix}.xlsx`);
+      toast("Relatório exportado com sucesso!");
     });
   </script>
 </body>
