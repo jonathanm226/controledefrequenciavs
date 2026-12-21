@@ -33,6 +33,87 @@
     .mapa-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
     .mapa-scroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 4px; }
     .mapa-scroll::-webkit-scrollbar-thumb { background: #00959e; border-radius: 4px; }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .vs-top-bar,
+      body > header,
+      main > *:not(#view-mapa),
+      .no-print,
+      #toast {
+        display: none !important;
+      }
+      #view-mapa {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #view-mapa > section {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+      }
+      .mapa-scroll {
+        overflow: visible !important;
+        border: none !important;
+      }
+      #tabela-mapa-mensal {
+        width: 100% !important;
+        table-layout: fixed !important;
+        font-size: 7px !important;
+        border-collapse: collapse !important;
+      }
+      #tabela-mapa-mensal thead {
+        display: table-header-group;
+      }
+      #tabela-mapa-mensal tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      #tabela-mapa-mensal tr.print-hide-row {
+        display: none !important;
+      }
+      #tabela-mapa-mensal th,
+      #tabela-mapa-mensal td {
+        position: static !important;
+        padding: 2px 1px !important;
+        white-space: nowrap !important;
+      }
+      #tabela-mapa-mensal th.col-id,
+      #tabela-mapa-mensal td.col-id {
+        width: 36px !important;
+      }
+      #tabela-mapa-mensal th.col-nome,
+      #tabela-mapa-mensal td.col-nome {
+        width: 108px !important;
+        max-width: 108px !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        text-align: left !important;
+      }
+      #tabela-mapa-mensal th.col-escala,
+      #tabela-mapa-mensal td.col-escala {
+        width: 26px !important;
+      }
+      #tabela-mapa-mensal th.col-lider,
+      #tabela-mapa-mensal td.col-lider {
+        width: 48px !important;
+        max-width: 48px !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen pb-16">
@@ -45,8 +126,8 @@
     <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div class="flex items-center gap-3">
         <!-- LOGO VERZANI & SANDRINI INTEGRADA -->
-        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-white p-1 shadow-xs">
-          <img src="icon-verzani-sandrini-512.png" alt="Verzani & Sandrini" class="h-full w-full scale-[1.18] object-contain"
+        <div class="flex h-12 w-auto min-w-[140px] max-w-[180px] shrink-0 items-center justify-center bg-white px-2">
+          <img src="icon-verzani-sandrini-512.png" alt="Verzani & Sandrini" class="h-full w-full object-contain" style="image-rendering: -webkit-optimize-contrast;"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
           <svg style="display:none" viewBox="0 0 64 64" class="h-8 w-8" fill="none">
             <path d="M10 32L26 16C30 12 36 12 40 16L54 30H38L32 24L22 32H10Z" fill="#00959e"/>
@@ -297,19 +378,60 @@
     <!-- ====================================================================== -->
     <div id="view-mapa" class="hidden space-y-4">
       <section class="rounded-2xl border border-[#d5dedb] bg-white p-4 shadow-sm">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-extrabold text-[#003c49]">Mapa Visual de Escala & Frequência Mensal</h2>
-            <p class="text-xs text-slate-500">FG = Folga Escala · E = Escalado · P = Presente · FT = Falta Injustificada · AT = Atestado · AB = Falta Abonada · FA = Folga Aniversário (sem FT 180d) · HE = Hora Extra</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="text-xs font-bold text-[#003c49]">Mês do Mapa:
-              <input id="mapa-mes" type="month" class="ml-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold focus:border-[#00959e] focus:outline-none">
-            </label>
+        <!-- CABEÇALHO EXCLUSIVO DE IMPRESSÃO A4 PAISAGEM -->
+        <div id="mapa-print-header" class="hidden print:block mb-3 border-b border-slate-300 pb-2">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="flex h-10 w-auto min-w-[130px] max-w-[160px] items-center justify-start bg-white">
+                <img src="icon-verzani-sandrini-512.png" alt="Verzani & Sandrini" class="h-full w-full object-contain" style="image-rendering: -webkit-optimize-contrast;">
+              </div>
+              <div class="border-l border-slate-300 pl-3">
+                <h2 class="text-sm font-extrabold text-[#003c49]">Mapa de Escala & Frequência</h2>
+                <p id="mapa-print-meta" class="text-[9px] font-semibold text-slate-600"></p>
+              </div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-2 text-[8px] font-bold text-slate-700">
+              <span><strong class="text-[#003c49]">FG</strong> Folga</span>
+              <span><strong>E</strong> Escalado</span>
+              <span><strong class="text-emerald-600">P</strong> Presente</span>
+              <span><strong class="text-rose-600">FT</strong> Falta</span>
+              <span><strong class="text-[#e8621c]">AT</strong> Atestado</span>
+              <span><strong class="text-[#f58220]">AB</strong> Abonada</span>
+              <span><strong class="text-[#00959e]">FA</strong> Aniversário</span>
+              <span><strong class="text-sky-600">HE</strong> Hora Extra</span>
+              <span><strong class="text-purple-600">FE</strong> Férias</span>
+            </div>
           </div>
         </div>
 
-        <div class="mb-3 flex flex-wrap gap-3 text-[11px] font-bold">
+        <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-[#003c49]">Mapa Visual de Escala & Frequência</h2>
+            <p class="text-xs text-slate-500">FG = Folga Escala · E = Escalado · P = Presente · FT = Falta Injustificada · AT = Atestado · AB = Falta Abonada · FA = Folga Aniversário (sem FT 180d) · HE = Hora Extra</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs font-bold text-[#003c49]">De:
+              <input id="mapa-date-start" type="date" class="ml-1 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-bold focus:border-[#00959e] focus:outline-none">
+            </label>
+            <label class="text-xs font-bold text-[#003c49]">Até:
+              <input id="mapa-date-end" type="date" class="ml-1 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-bold focus:border-[#00959e] focus:outline-none">
+            </label>
+            <button id="btn-mapa-mes-atual" type="button" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-[#003c49] hover:bg-slate-100 transition">
+              Mês Atual
+            </button>
+            <button id="btn-mapa-30d" type="button" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-[#003c49] hover:bg-slate-100 transition">
+              Últimos 30d
+            </button>
+            <button id="btn-export-mapa-excel" type="button" class="rounded-xl border border-emerald-600/30 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 transition">
+              📥 Exportar Mapa (.xlsx)
+            </button>
+            <button id="btn-print-mapa" type="button" class="rounded-xl border border-[#003c49]/30 bg-[#003c49] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#00252e] transition">
+              🖨️ Imprimir Mapa (A4)
+            </button>
+          </div>
+        </div>
+
+        <div class="no-print mb-3 flex flex-wrap gap-3 text-[11px] font-bold">
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-[#003c49] inline-block"></span> Folga Escala (FG)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded border border-slate-300 bg-white inline-block"></span> Escalado (E)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-emerald-500 inline-block"></span> Presente (P)</span>
@@ -323,6 +445,11 @@
 
         <div class="mapa-scroll overflow-x-auto rounded-xl border border-slate-300">
           <table id="tabela-mapa-mensal" class="w-full border-collapse text-[11px]"></table>
+        </div>
+
+        <div id="mapa-print-footer" class="hidden print:flex mt-4 items-center justify-between border-t border-slate-300 pt-3 text-[9px] text-slate-600">
+          <div>Assinatura do Líder: _________________________________________________</div>
+          <div id="mapa-print-emissao"></div>
         </div>
       </section>
     </div>
@@ -422,7 +549,10 @@
       document.getElementById("badge-date-start").value = startIso;
       document.getElementById("badge-date-end").value = endIso;
       if (startIso) {
-        document.getElementById("mapa-mes").value = startIso.slice(0, 7);
+        document.getElementById("mapa-date-start").value = startIso;
+      }
+      if (endIso) {
+        document.getElementById("mapa-date-end").value = endIso;
       }
       if (shouldReload) loadPeriodData();
     }
@@ -528,7 +658,114 @@
       });
     });
 
-    document.getElementById("mapa-mes").addEventListener("change", loadMapaMensal);
+    function getMapaPeriod() {
+      const today = getTodaySaoPaulo();
+      const ym = today.slice(0, 7);
+      const [y, m] = ym.split("-").map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      let startIso = document.getElementById("mapa-date-start").value || `${ym}-01`;
+      let endIso = document.getElementById("mapa-date-end").value || `${ym}-${String(lastDay).padStart(2, "0")}`;
+      if (endIso < startIso) endIso = startIso;
+      return { startIso, endIso };
+    }
+
+    document.getElementById("mapa-date-start").addEventListener("change", () => {
+      const startEl = document.getElementById("mapa-date-start");
+      const endEl = document.getElementById("mapa-date-end");
+      if (startEl.value && endEl.value && endEl.value < startEl.value) {
+        endEl.value = startEl.value;
+      }
+      loadMapaMensal();
+    });
+
+    document.getElementById("mapa-date-end").addEventListener("change", () => {
+      const startEl = document.getElementById("mapa-date-start");
+      const endEl = document.getElementById("mapa-date-end");
+      if (startEl.value && endEl.value && startEl.value > endEl.value) {
+        startEl.value = endEl.value;
+      }
+      loadMapaMensal();
+    });
+
+    document.getElementById("btn-mapa-mes-atual").addEventListener("click", () => {
+      const ym = getTodaySaoPaulo().slice(0, 7);
+      const [y, m] = ym.split("-").map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      document.getElementById("mapa-date-start").value = `${ym}-01`;
+      document.getElementById("mapa-date-end").value = `${ym}-${String(lastDay).padStart(2, "0")}`;
+      loadMapaMensal();
+    });
+
+    document.getElementById("btn-mapa-30d").addEventListener("click", () => {
+      const todayIso = getTodaySaoPaulo();
+      const [y, m, d] = todayIso.split("-").map(Number);
+      const startDt = new Date(y, m - 1, d - 29, 12, 0, 0);
+      const sy = startDt.getFullYear();
+      const sm = String(startDt.getMonth() + 1).padStart(2, "0");
+      const sd = String(startDt.getDate()).padStart(2, "0");
+      document.getElementById("mapa-date-start").value = `${sy}-${sm}-${sd}`;
+      document.getElementById("mapa-date-end").value = todayIso;
+      loadMapaMensal();
+    });
+
+    function prepareMapaPrintMeta() {
+      const { startIso, endIso } = getMapaPeriod();
+      const lider = document.getElementById("filter-lider").value || "Todos";
+      const turno = document.getElementById("filter-turno").value || "Todos";
+      const cc = document.getElementById("filter-cc").value || "Todas";
+      document.getElementById("mapa-print-meta").textContent =
+        `Período: ${formatDatePt(startIso)} a ${formatDatePt(endIso)} · Líder: ${lider} · Turno: ${turno} · Área: ${cc}`;
+      const now = new Date();
+      document.getElementById("mapa-print-emissao").textContent =
+        `Emissão: ${now.toLocaleDateString("pt-BR")} ${now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+    }
+
+    document.getElementById("btn-print-mapa").addEventListener("click", () => {
+      prepareMapaPrintMeta();
+      window.print();
+    });
+
+    document.getElementById("btn-export-mapa-excel").addEventListener("click", () => {
+      if (typeof XLSX === "undefined") {
+        showToast("Biblioteca XLSX não carregada.", "error");
+        return;
+      }
+      const { startIso, endIso } = getMapaPeriod();
+      const dates = getDatesInRange(startIso, endIso);
+      const list = getFilteredColaboradores();
+      const regIndex = new Map(registrosMes.map(r => [`${r.colaborador_id}_${r.data_referencia}`, normalizeCodigoLegenda(r.codigo_apontado)]));
+
+      const rows = list.map(c => {
+        const fts = faltas180Index.get(c.id) || [];
+        const row = {
+          "ID VS": c.id_verzani || "",
+          "Colaborador": c.nome || "",
+          "Escala": formatEscalaLabel(c),
+          "Líder": c.lider || "-"
+        };
+        dates.forEach(iso => {
+          const [, mm, dd] = iso.split("-");
+          const apontado = regIndex.get(`${c.id}_${iso}`);
+          const previsto = calcularStatusPrevisto(c, iso, fts);
+          const code = apontado || previsto;
+          const label = code === "FER" ? "FE" : (code || "E");
+          row[`${dd}/${mm}`] = label;
+        });
+        return row;
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Mapa Frequencia");
+
+      const lider = document.getElementById("filter-lider").value;
+      const liderSlug = lider
+        ? "_" + lider.trim().replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "")
+        : "";
+      const filename = `mapa_frequencia${liderSlug}_${startIso}_a_${endIso}.xlsx`;
+      XLSX.writeFile(wb, filename);
+    });
+
     document.getElementById("busca-efetivo").addEventListener("input", renderTabelaEfetivo);
 
     async function loadBaseData() {
@@ -943,11 +1180,7 @@
 
     async function loadMapaMensal() {
       if (!supabaseClient) return;
-      const ym = document.getElementById("mapa-mes").value || getTodaySaoPaulo().slice(0, 7);
-      const [y, m] = ym.split("-").map(Number);
-      const lastDay = new Date(y, m, 0).getDate();
-      const startIso = `${ym}-01`;
-      const endIso = `${ym}-${String(lastDay).padStart(2, "0")}`;
+      const { startIso, endIso } = getMapaPeriod();
 
       const [regRes] = await Promise.all([
         supabaseClient
@@ -963,9 +1196,9 @@
     }
 
     function renderMapaMensal() {
-      const ym = document.getElementById("mapa-mes").value || getTodaySaoPaulo().slice(0, 7);
-      const [y, m] = ym.split("-").map(Number);
-      const lastDay = new Date(y, m, 0).getDate();
+      const { startIso, endIso } = getMapaPeriod();
+      const dates = getDatesInRange(startIso, endIso);
+      const crossesMonths = new Set(dates.map(d => d.slice(0, 7))).size > 1;
       const diasSemanaPt = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
       const list = getFilteredColaboradores().slice(0, 250);
@@ -974,37 +1207,40 @@
       let headHtml = `
         <thead>
           <tr class="bg-[#003c49] text-white">
-            <th class="sticky left-0 z-10 bg-[#003c49] border border-slate-600 px-2 py-1.5 text-left">ID VS</th>
-            <th class="sticky left-14 z-10 bg-[#003c49] border border-slate-600 px-2 py-1.5 text-left min-w-[190px]">COLABORADOR</th>
-            <th class="border border-slate-600 px-2 py-1.5">ESCALA</th>
-            <th class="border border-slate-600 px-2 py-1.5">LÍDER</th>
+            <th class="col-id sticky left-0 z-10 bg-[#003c49] border border-slate-600 px-2 py-1.5 text-left">ID VS</th>
+            <th class="col-nome sticky left-14 z-10 bg-[#003c49] border border-slate-600 px-2 py-1.5 text-left min-w-[190px]">COLABORADOR</th>
+            <th class="col-escala border border-slate-600 px-2 py-1.5">ESCALA</th>
+            <th class="col-lider border border-slate-600 px-2 py-1.5">LÍDER</th>
       `;
 
-      for (let d = 1; d <= lastDay; d++) {
-        const dt = new Date(y, m - 1, d, 12, 0, 0);
+      dates.forEach(iso => {
+        const [yy, mm, dd] = iso.split("-").map(Number);
+        const dt = new Date(yy, mm - 1, dd, 12, 0, 0);
         const dow = diasSemanaPt[dt.getDay()];
         const isWeekend = dt.getDay() === 0 || dt.getDay() === 6;
+        const dateLabel = crossesMonths
+          ? `${String(dd).padStart(2, "0")}/${String(mm).padStart(2, "0")}`
+          : String(dd).padStart(2, "0");
         headHtml += `
           <th class="border border-slate-600 px-1 py-1 text-center min-w-[30px] ${isWeekend ? "bg-[#002831]" : ""}">
             <div class="text-[9px] font-normal text-slate-300">${dow}</div>
-            <div>${String(d).padStart(2, "0")}</div>
+            <div>${dateLabel}</div>
           </th>
         `;
-      }
+      });
       headHtml += `</tr></thead><tbody>`;
 
       const bodyHtml = list.map(c => {
         const fts = faltas180Index.get(c.id) || [];
         let row = `
-          <tr class="hover:bg-slate-50">
-            <td class="sticky left-0 z-10 bg-white border border-slate-300 px-2 py-1 font-bold text-[#003c49]">${escapeHtml(c.id_verzani)}</td>
-            <td class="sticky left-14 z-10 bg-white border border-slate-300 px-2 py-1 font-semibold truncate max-w-[210px]">${escapeHtml(c.nome)}</td>
-            <td class="border border-slate-300 px-1.5 py-1 text-center font-bold text-[#00959e]">${formatEscalaLabel(c)}</td>
-            <td class="border border-slate-300 px-1.5 py-1 text-center">${escapeHtml(c.lider || "-")}</td>
+          <tr class="hover:bg-slate-50" data-mapa-row="${c.id}">
+            <td class="col-id sticky left-0 z-10 bg-white border border-slate-300 px-2 py-1 font-bold text-[#003c49]">${escapeHtml(c.id_verzani)}</td>
+            <td class="col-nome sticky left-14 z-10 bg-white border border-slate-300 px-2 py-1 font-semibold truncate max-w-[210px]">${escapeHtml(c.nome)}</td>
+            <td class="col-escala border border-slate-300 px-1.5 py-1 text-center font-bold text-[#00959e]">${formatEscalaLabel(c)}</td>
+            <td class="col-lider border border-slate-300 px-1.5 py-1 text-center">${escapeHtml(c.lider || "-")}</td>
         `;
 
-        for (let d = 1; d <= lastDay; d++) {
-          const iso = `${ym}-${String(d).padStart(2, "0")}`;
+        dates.forEach(iso => {
           const apontado = regIndex.get(`${c.id}_${iso}`);
           const previsto = calcularStatusPrevisto(c, iso, fts);
           const code = apontado || previsto;
@@ -1038,7 +1274,7 @@
           }
 
           row += `<td class="border border-slate-300 text-center ${cellClass}">${label}</td>`;
-        }
+        });
         row += `</tr>`;
         return row;
       }).join("");
