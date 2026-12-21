@@ -46,14 +46,25 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      .vs-top-bar,
-      body > header,
-      main > *:not(#view-mapa),
+      body.print-dashboard > header {
+        display: block !important;
+      }
+      body.print-dashboard main > *:not(#view-dashboard) {
+        display: none !important;
+      }
+      body.print-dashboard #view-dashboard {
+        display: block !important;
+      }
+      body.print-dashboard #kpi-detail-panel {
+        display: none !important;
+      }
+      body:not(.print-dashboard) > header,
+      body:not(.print-dashboard) main > *:not(#view-mapa),
       .no-print,
       #toast {
         display: none !important;
       }
-      #view-mapa {
+      body:not(.print-dashboard) #view-mapa {
         display: block !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -771,6 +782,10 @@
 
     document.getElementById("btn-print-mapa").addEventListener("click", () => {
       prepareMapaPrintMeta();
+      document.body.classList.add("print-dashboard");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-dashboard");
+      }, { once: true });
       window.print();
     });
 
@@ -1668,6 +1683,10 @@
           <span><strong>Área:</strong> ${escapeHtml(fCc)}</span>
         `;
       }
+      document.body.classList.add("print-dashboard");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-dashboard");
+      }, { once: true });
       window.print();
     });
 
