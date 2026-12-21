@@ -245,41 +245,53 @@
 
       <!-- KPIs PRINCIPAIS -->
       <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#e8621c] bg-white p-4 shadow-sm">
+        <div data-kpi-card="absenteismo" onclick="toggleKpiDetail('absenteismo')" class="cursor-pointer rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#e8621c] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
           <p id="lbl-kpi-abs" class="text-[11px] font-bold uppercase text-slate-400">% Absenteísmo</p>
           <p id="kpi-abs-pct" class="mt-1 text-2xl font-extrabold text-[#003c49]">0,00%</p>
           <p id="kpi-abs-meta" class="mt-1 text-[11px] font-semibold text-slate-500">Meta: 2,80%</p>
         </div>
 
-        <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#003c49] bg-white p-4 shadow-sm">
+        <div data-kpi-card="mo_contratual" onclick="toggleKpiDetail('mo_contratual')" class="cursor-pointer rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#003c49] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
           <p class="text-[11px] font-bold uppercase text-slate-400">MO Contratual / Ativa</p>
           <p id="kpi-mo-contratual" class="mt-1 text-2xl font-extrabold text-[#003c49]">0 / 0</p>
           <p id="kpi-delta-mo" class="mt-1 text-[11px] font-semibold text-slate-500">Delta MO: 0</p>
         </div>
 
-        <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#00959e] bg-white p-4 shadow-sm">
+        <div data-kpi-card="mo_prevista" onclick="toggleKpiDetail('mo_prevista')" class="cursor-pointer rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#00959e] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
           <p id="lbl-kpi-prevista" class="text-[11px] font-bold uppercase text-slate-400">MO Prevista</p>
           <p id="kpi-mo-prevista" class="mt-1 text-2xl font-extrabold text-[#00959e]">0</p>
           <p id="kpi-folgas-ferias" class="mt-1 text-[11px] font-semibold text-slate-500">Folgas: 0 · Férias: 0</p>
         </div>
 
-        <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-emerald-600 bg-white p-4 shadow-sm">
+        <div data-kpi-card="presencas" onclick="toggleKpiDetail('presencas')" class="cursor-pointer rounded-2xl border border-[#d5dedb] border-t-4 border-t-emerald-600 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
           <p class="text-[11px] font-bold uppercase text-slate-400">Presenças Reais</p>
           <p id="kpi-presentes" class="mt-1 text-2xl font-extrabold text-emerald-600">0</p>
           <p id="kpi-he" class="mt-1 text-[11px] font-semibold text-[#007a85]">H.E / Cobertura: 0</p>
         </div>
 
-        <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#f58220] bg-white p-4 shadow-sm">
+        <div data-kpi-card="total_abs" onclick="toggleKpiDetail('total_abs')" class="cursor-pointer rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#f58220] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
           <p class="text-[11px] font-bold uppercase text-slate-400">Total Absenteísmo</p>
           <p id="kpi-ausencias" class="mt-1 text-2xl font-extrabold text-[#e8621c]">0</p>
           <p id="kpi-ausencias-detalhe" class="mt-1 text-[11px] font-semibold text-slate-500">FT: 0 · AT: 0 · AB: 0</p>
         </div>
 
-        <div class="rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#007a85] bg-white p-4 shadow-sm">
+        <div data-kpi-card="envios" onclick="toggleKpiDetail('envios')" class="cursor-pointer rounded-2xl border border-[#d5dedb] border-t-4 border-t-[#007a85] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
           <p class="text-[11px] font-bold uppercase text-slate-400">Envios dos Líderes</p>
           <p id="kpi-envios" class="mt-1 text-2xl font-extrabold text-[#003c49]">0 / 0</p>
           <p id="kpi-envios-sub" class="mt-1 text-[11px] font-semibold text-slate-500">Aguardando turnos</p>
         </div>
+      </section>
+
+      <!-- DETALHAMENTO DO CARD INTERAGIDO -->
+      <section id="kpi-detail-panel" class="hidden rounded-2xl border border-[#00959e]/40 bg-white p-4 shadow-sm">
+        <div class="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+          <div>
+            <h3 id="kpi-detail-title" class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Detalhamento</h3>
+            <p id="kpi-detail-subtitle" class="text-xs text-slate-500"></p>
+          </div>
+          <button type="button" onclick="toggleKpiDetail(null)" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-700">Fechar ✕</button>
+        </div>
+        <div id="kpi-detail-body" class="overflow-x-auto"></div>
       </section>
 
       <!-- TABELA MATRICIAL CONSOLIDADA -->
@@ -804,6 +816,8 @@
       const oi = String(c.centro_custo_oi || "").replace(/\.0$/, "").trim();
       if (oi && CENTRO_CUSTO_MAP[oi]) return CENTRO_CUSTO_MAP[oi];
       if (oi) return oi;
+      const contrato = String(c.contrato || "").trim().replace(/\s+/g, " ");
+      if (contrato) return contrato;
       return "SEM CENTRO DE CUSTO";
     }
 
@@ -1094,6 +1108,212 @@
 
       renderLideresStatusEOcorrencias(list, dates, regIndex);
       renderCharts(list, dates, regIndex);
+
+      lastDashboardState = { linhasTurno, tot, list, dates, regIndex, meta, numDays, presentesReais };
+      renderKpiDetailPanel();
+    }
+
+    let activeKpiCard = null;
+    let lastDashboardState = null;
+
+    function toggleKpiDetail(key) {
+      if (!key || activeKpiCard === key) {
+        activeKpiCard = null;
+      } else {
+        activeKpiCard = key;
+      }
+      document.querySelectorAll("[data-kpi-card]").forEach(el => {
+        const isActive = el.getAttribute("data-kpi-card") === activeKpiCard;
+        el.classList.toggle("ring-2", isActive);
+        el.classList.toggle("ring-[#00959e]", isActive);
+        el.classList.toggle("shadow-md", isActive);
+      });
+      renderKpiDetailPanel();
+    }
+
+    function renderKpiDetailPanel() {
+      const panel = document.getElementById("kpi-detail-panel");
+      if (!panel) return;
+      if (!activeKpiCard || !lastDashboardState) {
+        panel.classList.add("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
+
+      const { linhasTurno, tot, list, dates, regIndex, meta, numDays, presentesReais } = lastDashboardState;
+      const titleEl = document.getElementById("kpi-detail-title");
+      const subEl = document.getElementById("kpi-detail-subtitle");
+      const bodyEl = document.getElementById("kpi-detail-body");
+
+      const tblHead = (cols) => `
+        <table class="w-full border-collapse text-xs">
+          <thead>
+            <tr class="bg-[#003c49] text-white">
+              ${cols.map(c => `<th class="border border-slate-700 px-3 py-2 text-${c.align || "center"}">${c.label}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>`;
+      const tblFoot = `</tbody></table>`;
+
+      if (activeKpiCard === "absenteismo") {
+        titleEl.textContent = numDays === 1 ? "Detalhamento: % Absenteísmo Dia" : `Detalhamento: % Absenteísmo (${numDays}d)`;
+        subEl.textContent = `Taxa geral: ${formatPct(tot.pctAbs)} · Meta: ${formatPct(meta)}`;
+        const rows = [...linhasTurno, { turno: "Total Geral", ...tot, isTotal: true }];
+        bodyEl.innerHTML = tblHead([
+          { label: "Turno", align: "left" },
+          { label: "MO Prevista" },
+          { label: "Total Absenteísmo" },
+          { label: "% Absenteísmo" },
+          { label: "Meta" },
+          { label: "Status" }
+        ]) + rows.map(r => {
+          const ok = r.pctAbs <= meta;
+          const cls = r.isTotal ? "bg-[#002831] font-extrabold text-white" : "hover:bg-slate-50";
+          return `<tr class="${cls}">
+            <td class="border border-slate-300 px-3 py-2 font-bold">${r.turno}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.previstos}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-bold">${r.totalAbs}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-extrabold ${ok ? (r.isTotal ? "text-emerald-300" : "text-emerald-600") : (r.isTotal ? "text-amber-300" : "text-[#e8621c]")}">${formatPct(r.pctAbs)}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${formatPct(meta)}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${ok ? "Dentro da Meta" : "Acima da Meta"}</td>
+          </tr>`;
+        }).join("") + tblFoot;
+      } else if (activeKpiCard === "mo_contratual") {
+        titleEl.textContent = "Detalhamento: MO Contratual / Ativa";
+        subEl.textContent = `Contratual: ${tot.moContratual} · Ativa: ${tot.moAtiva} · Delta MO: ${tot.deltaMo >= 0 ? "+" : ""}${tot.deltaMo}`;
+        const rows = [...linhasTurno, { turno: "Total Geral", ...tot, isTotal: true }];
+        bodyEl.innerHTML = tblHead([
+          { label: "Turno", align: "left" },
+          { label: "MO Contratual" },
+          { label: "MO Ativa" },
+          { label: "Delta MO" }
+        ]) + rows.map(r => {
+          const cls = r.isTotal ? "bg-[#002831] font-extrabold text-white" : "hover:bg-slate-50";
+          return `<tr class="${cls}">
+            <td class="border border-slate-300 px-3 py-2 font-bold">${r.turno}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.moContratual}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-bold">${r.moAtiva}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-bold ${r.deltaMo < 0 ? (r.isTotal ? "text-amber-300" : "text-[#e8621c]") : ""}">${r.deltaMo >= 0 ? "+" : ""}${r.deltaMo}</td>
+          </tr>`;
+        }).join("") + tblFoot;
+      } else if (activeKpiCard === "mo_prevista") {
+        titleEl.textContent = numDays === 1 ? "Detalhamento: MO Prevista Dia" : `Detalhamento: MO Prevista (${numDays}d)`;
+        subEl.textContent = `MO Prevista: ${tot.previstos} · Folgas/FA: ${tot.folgas} · Férias: ${tot.ferias} · H.E/Cob.: ${tot.he}`;
+        const rows = [...linhasTurno, { turno: "Total Geral", ...tot, isTotal: true }];
+        bodyEl.innerHTML = tblHead([
+          { label: "Turno", align: "left" },
+          { label: "MO Ativa" },
+          { label: "Folgas / FA" },
+          { label: "Férias" },
+          { label: "H.E / Cob." },
+          { label: "MO Prevista" }
+        ]) + rows.map(r => {
+          const cls = r.isTotal ? "bg-[#002831] font-extrabold text-white" : "hover:bg-slate-50";
+          return `<tr class="${cls}">
+            <td class="border border-slate-300 px-3 py-2 font-bold">${r.turno}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.moAtiva}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.folgas}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.ferias}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-bold text-[#00959e]">${r.he}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-extrabold">${r.previstos}</td>
+          </tr>`;
+        }).join("") + tblFoot;
+      } else if (activeKpiCard === "presencas") {
+        titleEl.textContent = "Detalhamento: Presenças Reais";
+        subEl.textContent = `Presenças Reais: ${presentesReais} · H.E / Cobertura: ${tot.he}`;
+        const rows = [...linhasTurno, { turno: "Total Geral", ...tot, isTotal: true }];
+        bodyEl.innerHTML = tblHead([
+          { label: "Turno", align: "left" },
+          { label: "MO Prevista" },
+          { label: "Ausências (FT+AT+AB)" },
+          { label: "H.E / Cobertura" },
+          { label: "Presenças Reais" }
+        ]) + rows.map(r => {
+          const pres = Math.max(0, r.previstos - r.totalAbs + r.he);
+          const cls = r.isTotal ? "bg-[#002831] font-extrabold text-white" : "hover:bg-slate-50";
+          return `<tr class="${cls}">
+            <td class="border border-slate-300 px-3 py-2 font-bold">${r.turno}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.previstos}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center text-[#e8621c] font-bold">${r.totalAbs}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center text-[#00959e] font-bold">${r.he}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-extrabold ${r.isTotal ? "text-emerald-300" : "text-emerald-600"}">${pres}</td>
+          </tr>`;
+        }).join("") + tblFoot;
+      } else if (activeKpiCard === "total_abs") {
+        titleEl.textContent = "Detalhamento: Total Absenteísmo";
+        subEl.textContent = `Total: ${tot.totalAbs} · FT: ${tot.ft} · AT: ${tot.at} · AB: ${tot.ab}`;
+        const rows = [...linhasTurno, { turno: "Total Geral", ...tot, isTotal: true }];
+        let html = tblHead([
+          { label: "Turno", align: "left" },
+          { label: "FT (Falta)" },
+          { label: "AT (Atestado)" },
+          { label: "AB (Abono)" },
+          { label: "Total Absenteísmo" },
+          { label: "% Absenteísmo" }
+        ]) + rows.map(r => {
+          const cls = r.isTotal ? "bg-[#002831] font-extrabold text-white" : "hover:bg-slate-50";
+          return `<tr class="${cls}">
+            <td class="border border-slate-300 px-3 py-2 font-bold">${r.turno}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.ft}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.at}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${r.ab}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-extrabold">${r.totalAbs}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-bold">${formatPct(r.pctAbs)}</td>
+          </tr>`;
+        }).join("") + tblFoot;
+
+        const ausentes = [];
+        dates.forEach(dataRef => {
+          list.forEach(c => {
+            const st = getStatusEfetivoNoDia(c, dataRef, regIndex);
+            if (st === "FT" || st === "AT" || st === "AB") {
+              ausentes.push({ c, dataRef, st });
+            }
+          });
+        });
+        if (ausentes.length > 0) {
+          html += `<p class="mt-4 mb-2 text-xs font-extrabold uppercase text-[#003c49]">Colaboradores Ausentes (${ausentes.length})</p>`;
+          html += tblHead([
+            { label: "Data" },
+            { label: "Matrícula" },
+            { label: "Colaborador", align: "left" },
+            { label: "Turno" },
+            { label: "Área / Função", align: "left" },
+            { label: "Status" }
+          ]) + ausentes.slice(0, 60).map(a => `
+            <tr class="hover:bg-slate-50">
+              <td class="border border-slate-300 px-3 py-1.5 text-center">${formatDatePt(a.dataRef)}</td>
+              <td class="border border-slate-300 px-3 py-1.5 text-center">${escapeHtml(a.c.matricula || "-")}</td>
+              <td class="border border-slate-300 px-3 py-1.5 font-semibold">${escapeHtml(a.c.nome || "-")}</td>
+              <td class="border border-slate-300 px-3 py-1.5 text-center">${escapeHtml(a.c.turno || "-")}</td>
+              <td class="border border-slate-300 px-3 py-1.5">${escapeHtml(a.c.cc_atuacao || a.c.funcao || "-")}</td>
+              <td class="border border-slate-300 px-3 py-1.5 text-center font-extrabold text-[#e8621c]">${a.st}</td>
+            </tr>`).join("") + tblFoot;
+        }
+        bodyEl.innerHTML = html;
+      } else if (activeKpiCard === "envios") {
+        const lideresUnicos = [...new Set(list.map(c => c.lider).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+        const enviados = lideresUnicos.filter(l => enviosPeriodo.some(e => e.lider === l)).length;
+        titleEl.textContent = "Detalhamento: Envios dos Líderes";
+        subEl.textContent = `${enviados} de ${lideresUnicos.length} líder(es) com envio no período`;
+        bodyEl.innerHTML = tblHead([
+          { label: "Líder Responsável", align: "left" },
+          { label: "Equipe Ativa" },
+          { label: "Dias Enviados" },
+          { label: "Status" }
+        ]) + lideresUnicos.map(lider => {
+          const eq = list.filter(c => c.lider === lider).length;
+          const envL = enviosPeriodo.filter(e => e.lider === lider);
+          const diasEnv = new Set(envL.map(e => e.data_referencia)).size;
+          const ok = diasEnv > 0;
+          return `<tr class="hover:bg-slate-50">
+            <td class="border border-slate-300 px-3 py-2 font-bold">${escapeHtml(lider)}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${eq}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${diasEnv} / ${numDays}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-bold ${ok ? "text-emerald-600" : "text-[#e8621c]"}">${ok ? "✓ Enviado" : "⏳ Pendente"}</td>
+          </tr>`;
+        }).join("") + tblFoot;
+      }
     }
 
     function renderLideresStatusEOcorrencias(list, dates, regIndex) {
