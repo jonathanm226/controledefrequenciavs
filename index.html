@@ -398,7 +398,7 @@
           <div class="mb-3 flex items-center justify-between">
             <div>
               <h3 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Ocorrências & Coberturas no Período</h3>
-              <p class="text-xs text-slate-500">Detalhamento de Falta Injustificada (FT), Atestado (AT), Falta Abonada (AB), Folga Aniversário (FA) e Hora Extra (HE)</p>
+              <p class="text-xs text-slate-500">Detalhamento de Falta Injustificada (FT), Atestado (AT), Falta Abonada (AB), Suspensão (SP), Folga Aniversário (FA) e Hora Extra (HE)</p>
             </div>
             <span class="h-2 w-2 rounded-full bg-[#e8621c]"></span>
           </div>
@@ -448,6 +448,7 @@
               <span><strong class="text-rose-600">FT</strong> Falta</span>
               <span><strong class="text-[#e8621c]">AT</strong> Atestado</span>
               <span><strong class="text-[#f58220]">AB</strong> Abonada</span>
+              <span><strong class="text-slate-800">SP</strong> Suspensão</span>
               <span><strong class="text-[#00959e]">FA</strong> Aniversário</span>
               <span><strong class="text-sky-600">HE</strong> Hora Extra</span>
               <span><strong class="text-purple-600">FE</strong> Férias</span>
@@ -458,7 +459,7 @@
         <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-extrabold text-[#003c49]">Mapa Visual de Escala & Frequência</h2>
-            <p class="text-xs text-slate-500">FG = Folga Escala · E = Escalado · P = Presente · FT = Falta Injustificada · AT = Atestado · AB = Falta Abonada · FA = Folga Aniversário (sem FT 180d) · HE = Hora Extra</p>
+            <p class="text-xs text-slate-500">FG = Folga Escala · E = Escalado · P = Presente · FT = Falta Injustificada · AT = Atestado · AB = Falta Abonada · SP = Suspensão · FA = Folga Aniversário · HE = Hora Extra</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <label class="text-xs font-bold text-[#003c49]">De:
@@ -489,6 +490,7 @@
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-rose-600 inline-block"></span> Falta Injustificada (FT)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-[#e8621c] inline-block"></span> Atestado (AT)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-[#f58220] inline-block"></span> Falta Abonada (AB)</span>
+          <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-slate-800 inline-block"></span> Suspensão (SP)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-[#00959e] inline-block"></span> Folga Aniversário (FA)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-sky-500 inline-block"></span> Hora Extra (HE)</span>
           <span class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded bg-purple-500 inline-block"></span> Férias (FER)</span>
@@ -787,7 +789,7 @@
 
     document.getElementById("btn-export-mapa-excel").addEventListener("click", () => {
       if (typeof XLSX === "undefined") {
-        showToast("Biblioteca XLSX não carregada.", "error");
+        toast("Biblioteca XLSX não carregada.", "error");
         return;
       }
       const { startIso, endIso } = getMapaPeriod();
@@ -1411,7 +1413,7 @@
         const colab = list.find(c => c.id === reg.colaborador_id);
         if (!colab) return;
         const cod = reg.codigo_apontado ? normalizeCodigoLegenda(reg.codigo_apontado) : null;
-        if (cod && ["FT", "AT", "AB", "FA", "HE", "TR"].includes(cod)) {
+        if (cod && ["FT", "AT", "AB", "SP", "FA", "HE", "TR"].includes(cod)) {
           const key = `${colab.id}_${reg.data_referencia}`;
           seenKey.add(key);
           ocorrencias.push({ colab, dataRef: reg.data_referencia, obs: reg.observacao, cod });
@@ -1440,6 +1442,7 @@
         FT: "bg-rose-100 text-rose-800",
         AT: "bg-orange-100 text-[#c94e0e]",
         AB: "bg-amber-100 text-amber-800",
+        SP: "bg-slate-800 text-white",
         FA: "bg-[#00959e]/15 text-[#003c49]",
         HE: "bg-sky-100 text-sky-800",
         TR: "bg-indigo-100 text-indigo-800"
@@ -1459,7 +1462,7 @@
               <span class="rounded-lg px-2 py-1 text-[11px] font-extrabold ${codStyle[cod] || "bg-slate-100"}">${cod}</span>
             </div>
           `).join("")
-        : '<p class="text-xs text-slate-400">Nenhuma ausência, folga aniversário ou hora extra lançada neste período.</p>';
+        : '<p class="text-xs text-slate-400">Nenhuma ausência, suspensão, folga aniversário ou hora extra lançada neste período.</p>';
     }
 
     function renderCharts(list, dates, regIndex) {
@@ -1589,6 +1592,9 @@
           } else if (code === "AB") {
             cellClass = "bg-[#f58220] text-white font-extrabold";
             label = "AB";
+          } else if (code === "SP") {
+            cellClass = "bg-slate-800 text-white font-extrabold";
+            label = "SP";
           } else if (code === "FA") {
             cellClass = "bg-[#00959e] text-white font-extrabold";
             label = "FA";
@@ -1815,7 +1821,7 @@
           };
           exportRows.push(rowObj);
 
-          if (["FT", "AT", "AB", "FA", "HE", "TR"].includes(statusFinal)) {
+          if (["FT", "AT", "AB", "SP", "FA", "HE", "TR"].includes(statusFinal)) {
             ocorrenciasRows.push({
               Data: formatDatePt(dataRef),
               "ID Verzani": c.id_verzani,
