@@ -269,6 +269,46 @@
     </div>
   </div>
 
+  <!-- MODAL DE SUSPENSÃO -->
+  <div id="modal-suspensao" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="bg-slate-800 px-5 py-4 text-white">
+        <p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Medida Disciplinar</p>
+        <h3 class="text-base font-extrabold">Registrar Suspensão</h3>
+      </div>
+
+      <form id="form-suspensao" class="space-y-4 p-5">
+        <input type="hidden" id="susp-colab-id">
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+          <p class="font-extrabold text-[#003c49]" id="susp-colab-nome">-</p>
+          <p class="text-[11px] text-slate-500" id="susp-colab-info">-</p>
+        </div>
+
+        <label class="block text-xs font-extrabold text-[#003c49]">Quantidade de Dias de Suspensão
+          <input id="susp-dias" type="number" min="1" max="30" value="1" required
+            class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-[#00959e] focus:outline-none">
+        </label>
+
+        <label class="block text-xs font-extrabold text-[#003c49]">Observação / Motivo (opcional)
+          <input id="susp-obs" type="text" placeholder="Ex.: Descumprimento de procedimento..."
+            class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#00959e] focus:outline-none">
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancelar-susp" type="button"
+            class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button id="btn-confirmar-susp" type="submit"
+            class="rounded-xl bg-slate-800 px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:bg-slate-900">
+            Confirmar Suspensão
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- BARRA INFERIOR FIXA PARA ENVIAR FECHAMENTO DO TURNO -->
   <footer id="footer-submit" class="fixed bottom-0 left-0 right-0 z-30 hidden border-t-2 border-[#00959e] bg-[#002831] px-4 py-3 text-white shadow-2xl">
     <div class="mx-auto flex max-w-2xl items-center justify-between gap-3">
@@ -691,7 +731,7 @@
         else if (atual === "FG" || atual === "FOL" || atual === "FA") cFol++;
         else if (atual === "FER") cFer++;
         else if (atual === "HE") cHe++;
-        else if (["FT", "AT", "AB", "FO"].includes(atual)) cAbs++;
+        else if (["FT", "AT", "AB", "FO", "SP"].includes(atual)) cAbs++;
       });
 
       document.getElementById("mini-counters").innerHTML = `
@@ -712,6 +752,7 @@
         { cod: "FT", label: "FT", title: "Falta Injustificada", active: "bg-rose-600 text-white border-rose-600" },
         { cod: "AT", label: "AT", title: "Atestado",            active: "bg-[#e8621c] text-white border-[#e8621c]" },
         { cod: "AB", label: "AB", title: "Falta Abonada",       active: "bg-[#f58220] text-white border-[#f58220]" },
+        { cod: "SP", label: "SP", title: "Suspensão",           active: "bg-slate-800 text-white border-slate-800" },
         { cod: "FA", label: "FA", title: "Folga Aniversário",   active: "bg-[#00959e] text-white border-[#00959e]" },
         { cod: "FG", label: "FG", title: "Folga Escala",        active: "bg-[#003c49] text-white border-[#003c49]" },
         { cod: "HE", label: "HE", title: "Hora Extra/Cob",      active: "bg-sky-600 text-white border-sky-600" }
@@ -734,14 +775,14 @@
         if (rawSel === "FOL") rawSel = "FG";
         if (rawSel === "FO") rawSel = "AB";
         const selecionado = rawSel;
-        const showObs = ["FT", "AT", "AB", "FA", "HE", "TR"].includes(selecionado);
+        const showObs = ["FT", "AT", "AB", "SP", "FA", "HE", "TR"].includes(selecionado);
 
         const anivBloqueadoBadge = anivInfo.ehAniversario && !anivInfo.elegivel
           ? `<span class="mt-1 inline-block rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-800" title="Sem direito à folga aniversário por falta injustificada nos últimos 180 dias">🎂 Aniversário (${escapeHtml(anivInfo.motivoBloqueio)})</span>`
           : "";
 
         return `
-          <article class="rounded-2xl border ${selecionado === "FA" ? "border-[#00959e] bg-teal-50/20" : selecionado ? "border-[#d5dedb] bg-white" : "border-[#f58220] bg-white"} p-3.5 shadow-sm">
+          <article class="rounded-2xl border ${selecionado === "FA" ? "border-[#00959e] bg-teal-50/20" : selecionado === "SP" ? "border-slate-700 bg-slate-50/50" : selecionado ? "border-[#d5dedb] bg-white" : "border-[#f58220] bg-white"} p-3.5 shadow-sm">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <p class="text-[11px] font-bold text-slate-500">
@@ -765,7 +806,7 @@
               </div>
             </div>
 
-            <div class="mt-3 grid grid-cols-7 gap-1">
+            <div class="mt-3 grid grid-cols-4 sm:grid-cols-8 gap-1">
               ${botoes.map(b => {
                 const isSelected = selecionado === b.cod;
                 return `
@@ -788,7 +829,7 @@
               <input type="text"
                 data-obs-colab="${c.id}"
                 value="${escapeHtml(reg?.observacao || (selecionado === "FA" && anivInfo.elegivel ? "Folga Aniversário automática (sem FT nos últimos 180 dias)" : ""))}"
-                placeholder="Observação (ex.: Atestado 2 dias, cobertura área Pintura...)"
+                placeholder="Observação (ex.: Atestado 2 dias, Suspensão 3 dias, cobertura área Pintura...)"
                 class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#00959e] focus:bg-white focus:outline-none">
             </div>
 
@@ -804,7 +845,15 @@
       }).join("");
 
       document.querySelectorAll("[data-set-freq]").forEach(btn => {
-        btn.addEventListener("click", () => registrarApontamento(btn.dataset.setFreq, btn.dataset.cod));
+        btn.addEventListener("click", () => {
+          const colabId = btn.dataset.setFreq;
+          const cod = btn.dataset.cod;
+          if (cod === "SP") {
+            abrirModalSuspensao(colabId);
+          } else {
+            registrarApontamento(colabId, cod);
+          }
+        });
       });
 
       document.querySelectorAll("[data-obs-colab]").forEach(inp => {
@@ -913,6 +962,84 @@
       } finally {
         btn.disabled = false;
         btn.textContent = "Confirmar Desligamento";
+      }
+    });
+
+    // LÓGICA DO MODAL DE SUSPENSÃO
+    const modalSusp = document.getElementById("modal-suspensao");
+
+    function abrirModalSuspensao(colabId) {
+      const colab = allColaboradores.find(c => c.id === colabId);
+      if (!colab) return;
+      document.getElementById("susp-colab-id").value = colab.id;
+      document.getElementById("susp-colab-nome").textContent = `${colab.nome} (ID VS: ${colab.id_verzani})`;
+      document.getElementById("susp-colab-info").textContent = `${colab.funcao || "-"} · ${normalizeTurn(colab.turno)} Turno`;
+      document.getElementById("susp-dias").value = 1;
+      document.getElementById("susp-obs").value = "";
+      modalSusp.classList.remove("hidden");
+      modalSusp.classList.add("flex");
+    }
+
+    document.getElementById("btn-cancelar-susp").addEventListener("click", () => {
+      modalSusp.classList.add("hidden");
+      modalSusp.classList.remove("flex");
+    });
+
+    document.getElementById("form-suspensao").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!supabaseClient) return;
+
+      const colabId = document.getElementById("susp-colab-id").value;
+      const dias = Math.max(1, Math.min(30, parseInt(document.getElementById("susp-dias").value, 10) || 1));
+      const motivo = document.getElementById("susp-obs").value.trim();
+      const dataRefBase = document.getElementById("call-date").value || getTodaySaoPaulo();
+      const colab = allColaboradores.find(c => c.id === colabId);
+      if (!colab) return;
+
+      const startDt = parseIsoDate(dataRefBase) || new Date();
+      const fts = faltas180Map.get(colabId) || [];
+      const obsTexto = motivo ? `Suspensão (${dias} dia(s)): ${motivo}` : `Suspensão (${dias} dia(s))`;
+
+      const payloads = [];
+      for (let i = 0; i < dias; i++) {
+        const dt = new Date(startDt.getTime());
+        dt.setDate(dt.getDate() + i);
+        const iso = toIsoDate(dt);
+        payloads.push({
+          colaborador_id: colabId,
+          data_referencia: iso,
+          status_previsto: calcularStatusPrevisto(colab, iso, fts),
+          codigo_apontado: "SP",
+          observacao: obsTexto,
+          lider_lancamento: session?.leaderName || colab.lider || null,
+          matricula_lancamento: session?.matricula || null,
+          updated_at: isoNow()
+        });
+      }
+
+      const btn = document.getElementById("btn-confirmar-susp");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      try {
+        const { data, error } = await supabaseClient
+          .from("registros_frequencia")
+          .upsert(payloads, { onConflict: "colaborador_id,data_referencia" })
+          .select();
+
+        if (error) throw error;
+
+        const hojeReg = (data || []).find(r => r.data_referencia === dataRefBase) || payloads[0];
+        registrosMap.set(colabId, hojeReg);
+        modalSusp.classList.add("hidden");
+        modalSusp.classList.remove("flex");
+        renderTeamList();
+        toast(`Suspensão de ${dias} dia(s) lançada com sucesso!`);
+      } catch (err) {
+        toast("Erro ao registrar suspensão: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Confirmar Suspensão";
       }
     });
 
@@ -1044,7 +1171,7 @@
             (previsto === "FA" ? "FA" : previsto === "FG" ? "FG" : previsto === "FER" ? "FER" : "P");
 
           if (finalCod === "P") p++;
-          else if (["FT", "AT", "AB", "FO"].includes(finalCod)) abs++;
+          else if (["FT", "AT", "AB", "FO", "SP"].includes(finalCod)) abs++;
           else if (["FG", "FOL", "FA"].includes(finalCod)) fol++;
           else if (finalCod === "HE") he++;
 
