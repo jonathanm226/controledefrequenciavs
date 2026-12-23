@@ -269,6 +269,58 @@
     </div>
   </div>
 
+  <!-- MODAL DE TROCA DE TURNO / ESCALA -->
+  <div id="modal-troca-turno" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="bg-[#003c49] px-5 py-4 text-white">
+        <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#5eead4]">Movimentação de Escala</p>
+        <h3 class="text-base font-extrabold">Troca de Turno / Escala</h3>
+      </div>
+
+      <form id="form-troca-turno" class="space-y-4 p-5">
+        <input type="hidden" id="troca-colab-id">
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+          <p class="font-extrabold text-[#003c49]" id="troca-colab-nome">-</p>
+          <p class="text-[11px] text-slate-500" id="troca-colab-info">-</p>
+        </div>
+
+        <label class="block text-xs font-extrabold text-[#003c49]">Novo Turno
+          <select id="troca-novo-turno" required
+            class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-[#00959e] focus:outline-none">
+            <option value="1º">1º Turno</option>
+            <option value="2º">2º Turno</option>
+            <option value="3º">3º Turno</option>
+          </select>
+        </label>
+
+        <label class="block text-xs font-extrabold text-[#003c49]">Nova Escala
+          <select id="troca-nova-escala" required
+            class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-[#00959e] focus:outline-none">
+            <option value="5x2">5x2 (5 dias trabalho / 2 folga)</option>
+            <option value="4x2">4x2 (4 dias trabalho / 2 folga)</option>
+          </select>
+        </label>
+
+        <label class="block text-xs font-extrabold text-[#003c49]">Última Folga a Considerar
+          <input id="troca-ultima-folga" type="date" required
+            class="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-[#00959e] focus:outline-none">
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancelar-troca" type="button"
+            class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button id="btn-confirmar-troca" type="submit"
+            class="rounded-xl bg-[#00959e] px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:bg-[#007a85]">
+            Salvar Troca de Turno/Escala
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL DE SUSPENSÃO -->
   <div id="modal-suspensao" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
     <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -499,7 +551,7 @@
         `${sess.leaderName}${sess.matricula ? ` · Mat. ${sess.matricula}` : ""}`;
       document.getElementById("header-role-badge").textContent = sess.roleLabel || "Chamada Diária";
       document.getElementById("role-permission-pill").textContent = sess.podeDesligar
-        ? `${sess.roleLabel} · Gestão de Desligamento Ativa`
+        ? `${sess.roleLabel} · Gestão de Efetivo Ativa`
         : (sess.roleLabel || "Liderança");
 
       document.getElementById("auth-screen").classList.add("hidden");
@@ -719,6 +771,7 @@
       const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
       const equipe = getEquipeFiltrada();
       const podeDesligar = Boolean(session?.podeDesligar);
+      const temPesquisa = document.getElementById("call-search").value.trim().length > 0;
 
       let cP = 0, cFol = 0, cFer = 0, cAbs = 0, cHe = 0;
 
@@ -797,11 +850,20 @@
               <div class="flex flex-col items-end gap-1.5">
                 ${prevBadgeMap[previsto] || ""}
                 ${podeDesligar ? `
-                  <button type="button"
-                    data-open-deslig="${c.id}"
-                    class="rounded-lg border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 hover:bg-rose-600 hover:text-white transition">
-                    🚫 Desligar
-                  </button>
+                  <div class="flex flex-wrap items-center justify-end gap-1.5">
+                    ${temPesquisa ? `
+                      <button type="button"
+                        data-open-troca="${c.id}"
+                        class="rounded-lg border border-[#00959e]/40 bg-[#00959e]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#003c49] hover:bg-[#00959e] hover:text-white transition">
+                        🔄 Troca de turno/escala
+                      </button>
+                    ` : ""}
+                    <button type="button"
+                      data-open-deslig="${c.id}"
+                      class="rounded-lg border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 hover:bg-rose-600 hover:text-white transition">
+                      🚫 Desligar
+                    </button>
+                  </div>
                 ` : ""}
               </div>
             </div>
@@ -886,6 +948,10 @@
       document.querySelectorAll("[data-open-deslig]").forEach(btn => {
         btn.addEventListener("click", () => abrirModalDesligamento(btn.dataset.openDeslig));
       });
+
+      document.querySelectorAll("[data-open-troca]").forEach(btn => {
+        btn.addEventListener("click", () => abrirModalTrocaTurno(btn.dataset.openTroca));
+      });
     }
 
     const modalDeslig = document.getElementById("modal-desligamento");
@@ -962,6 +1028,89 @@
       } finally {
         btn.disabled = false;
         btn.textContent = "Confirmar Desligamento";
+      }
+    });
+
+    // LÓGICA DO MODAL DE TROCA DE TURNO / ESCALA
+    const modalTroca = document.getElementById("modal-troca-turno");
+
+    function abrirModalTrocaTurno(colabId) {
+      if (!session?.podeDesligar) {
+        toast("Apenas Supervisores e Programação/Planejamento podem alterar turno/escala.", "error");
+        return;
+      }
+      const colab = allColaboradores.find(c => c.id === colabId);
+      if (!colab) return;
+
+      document.getElementById("troca-colab-id").value = colab.id;
+      document.getElementById("troca-colab-nome").textContent = `${colab.nome} (ID VS: ${colab.id_verzani})`;
+      document.getElementById("troca-colab-info").textContent =
+        `Atual: ${normalizeTurn(colab.turno)} Turno · Escala ${formatEscalaLabel(colab)} · Última folga: ${formatDatePt(colab.data_ultima_folga)}`;
+
+      const turnoAtual = normalizeTurn(colab.turno);
+      document.getElementById("troca-novo-turno").value = ["1º", "2º", "3º"].includes(turnoAtual) ? turnoAtual : "1º";
+      document.getElementById("troca-nova-escala").value = Number(colab.dias_trabalho) === 4 ? "4x2" : "5x2";
+      document.getElementById("troca-ultima-folga").value = colab.data_ultima_folga || document.getElementById("call-date").value || getTodaySaoPaulo();
+
+      modalTroca.classList.remove("hidden");
+      modalTroca.classList.add("flex");
+    }
+
+    document.getElementById("btn-cancelar-troca").addEventListener("click", () => {
+      modalTroca.classList.add("hidden");
+      modalTroca.classList.remove("flex");
+    });
+
+    document.getElementById("form-troca-turno").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!session?.podeDesligar || !supabaseClient) return;
+
+      const colabId = document.getElementById("troca-colab-id").value;
+      const novoTurno = document.getElementById("troca-novo-turno").value;
+      const novaEscala = document.getElementById("troca-nova-escala").value;
+      const ultimaFolga = document.getElementById("troca-ultima-folga").value || null;
+      const dTrab = novaEscala === "4x2" ? 4 : 5;
+
+      if (!novoTurno || !novaEscala || !ultimaFolga) {
+        toast("Preencha o novo turno, escala e última folga.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("btn-confirmar-troca");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      try {
+        const { error } = await supabaseClient
+          .from("colaboradores")
+          .update({
+            turno: novoTurno,
+            dias_trabalho: dTrab,
+            dias_folga: 2,
+            data_ultima_folga: ultimaFolga,
+            updated_at: isoNow()
+          })
+          .eq("id", colabId);
+
+        if (error) throw error;
+
+        const target = allColaboradores.find(c => c.id === colabId);
+        if (target) {
+          target.turno = novoTurno;
+          target.dias_trabalho = dTrab;
+          target.dias_folga = 2;
+          target.data_ultima_folga = ultimaFolga;
+        }
+
+        modalTroca.classList.add("hidden");
+        modalTroca.classList.remove("flex");
+        renderTeamList();
+        toast(`Troca atualizada: ${novoTurno} Turno · Escala ${novaEscala}!`);
+      } catch (err) {
+        toast("Erro ao atualizar turno/escala: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Salvar Troca de Turno/Escala";
       }
     });
 
