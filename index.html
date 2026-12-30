@@ -1102,16 +1102,6 @@
         };
       });
 
-      if (!previsoesContrato.length && !fContrato) {
-        const totalEscala = linhasTurno.reduce((sum, row) => sum + row.previstos, 0);
-        let distribuido = 0;
-        linhasTurno.forEach((row, idx) => {
-          row.previstos = idx === linhasTurno.length - 1
-            ? 607 * numDays - distribuido
-            : (totalEscala ? Math.round(607 * numDays * row.previstos / totalEscala) : Math.floor(607 * numDays / linhasTurno.length));
-          distribuido += row.previstos;
-        });
-      }
       linhasTurno.forEach(row => {
         row.pctAbs = row.previstos > 0 ? row.totalAbs / row.previstos : 0;
       });
