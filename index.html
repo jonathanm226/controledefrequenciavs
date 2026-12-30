@@ -552,6 +552,7 @@
     let registrosMes = [];
     let enviosPeriodo = [];
     let parametrosContrato = [];
+    let previsoesContrato = [];
     let faltas180Index = new Map();
     let chartAreasInstance = null;
     let chartLideresInstance = null;
@@ -832,13 +833,15 @@
 
     async function loadBaseData() {
       if (!supabaseClient) return;
-      const [colabRes, paramRes] = await Promise.all([
+      const [colabRes, paramRes, previstoRes] = await Promise.all([
         supabaseClient.from("colaboradores").select("*").eq("situacao", "ATIVO").order("nome"),
-        supabaseClient.from("parametros_contrato").select("*")
+        supabaseClient.from("parametros_contrato").select("*"),
+        supabaseClient.from("efetivo_previsto_contratos").select("*")
       ]);
       if (colabRes.error) toast(colabRes.error.message, "error");
       colaboradores = colabRes.data || [];
       parametrosContrato = paramRes.data || [];
+      previsoesContrato = previstoRes.data || [];
       populateFilterSelects();
     }
 
@@ -1038,6 +1041,7 @@
         const deltaMo = moAtivaBase - moContratualBase;
 
         let folgas = 0, ferias = 0, he = 0, previstos = 0;
+        const previstosPorContrato = new Map();
         let ft = 0, at = 0, ab = 0;
         const buckets = { funilaria: 0, prensas: 0, montagem: 0, pintura: 0, pintores: 0, operadores: 0, outros: 0 };
 
@@ -1053,6 +1057,9 @@
               he++;
             } else {
               previstos++;
+              const contratoColab = getColaboradorCentroCusto(c);
+              const contratoKey = normalizeCentroCusto(contratoColab);
+              previstosPorContrato.set(contratoKey, (previstosPorContrato.get(contratoKey) || 0) + 1);
               if (st === "FT" || st === "AT" || st === "AB") {
                 if (st === "FT") ft++;
                 if (st === "AT") at++;
@@ -1063,6 +1070,16 @@
             }
           });
         });
+
+        const previstosEscalaTurno = previstos;
+        const previsoesTurno = previsoesContrato.filter(p => normalizeTurn(p.turno) === t);
+        if (previsoesTurno.length) {
+          previsoesTurno.forEach(manual => {
+            const contratoKey = normalizeCentroCusto(manual.contrato);
+            if (fContrato && normalizeCentroCusto(fContrato) !== contratoKey) return;
+            previstos += Number(manual.efetivo_previsto || 0) * numDays - (previstosPorContrato.get(contratoKey) || 0);
+          });
+        }
 
         const totalAbs = ft + at + ab;
         const pctAbs = previstos > 0 ? totalAbs / previstos : 0;
@@ -1084,6 +1101,17 @@
           pctAbs
         };
       });
+
+      if (!previsoesContrato.length && !fContrato) {
+        const totalEscala = linhasTurno.reduce((sum, row) => sum + row.previstos, 0);
+        let distribuido = 0;
+        linhasTurno.forEach((row, idx) => {
+          row.previstos = idx === linhasTurno.length - 1
+            ? 607 * numDays - distribuido
+            : (totalEscala ? Math.round(607 * numDays * row.previstos / totalEscala) : Math.floor(607 * numDays / linhasTurno.length));
+          distribuido += row.previstos;
+        });
+      }
 
       const tot = linhasTurno.reduce(
         (acc, r) => {

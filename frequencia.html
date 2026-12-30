@@ -208,6 +208,18 @@
       </button>
     </section>
 
+    <section id="painel-previsto-planejamento" class="hidden rounded-2xl border border-[#00959e]/40 bg-white p-4 shadow-sm">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold text-[#003c49]">Efetivo previsto por contrato</h2>
+          <p class="text-xs text-slate-500">Ajuste a previsão por contrato e turno. Total padrão do quadro: 607.</p>
+        </div>
+        <button id="btn-salvar-previstos" type="button" class="rounded-xl bg-[#003c49] px-4 py-2 text-xs font-extrabold text-white">Salvar previsões</button>
+      </div>
+      <div id="lista-previstos-contrato" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+      <p id="status-previstos-contrato" class="mt-2 text-[11px] text-slate-500"></p>
+    </section>
+
     <!-- LISTA DE CARDS DA EQUIPE -->
     <div id="team-list" class="space-y-2.5"></div>
     <div id="team-empty" class="hidden rounded-2xl border border-[#d5dedb] bg-white p-8 text-center text-xs font-semibold text-slate-500">
@@ -382,6 +394,7 @@
     let registrosMap = new Map();
     let faltas180Map = new Map();
     let session = null;
+    let previsoesContrato = [];
 
     function toast(msg, type = "success") {
       const el = document.createElement("div");
@@ -407,6 +420,19 @@
         .replace(/[\u0300-\u036f]/g, "")
         .toUpperCase()
         .trim();
+    }
+
+    function contratoEfetivo(c) {
+      const nome = String(c?.centro_custo_nome || "").trim();
+      if (nome) return nome;
+      const oi = String(c?.centro_custo_oi || "").replace(/\.0$/, "").trim();
+      const mapa = {
+        "400116258": "STELLANTIS - BETIM LIMPEZA TÉCNICA",
+        "400116259": "BETIM LIMPEZA CIVIL",
+        "400116260": "STELLANTIS ÁREAS VERDE",
+        "400116262": "PWT LIMPEZA TÉCNICA"
+      };
+      return mapa[oi] || oi;
     }
 
     function showAuthFeedback(text, isSuccess = false) {
@@ -564,6 +590,13 @@
       importBtn.classList.add("flex");
 
       document.getElementById("call-date").value = getTodaySaoPaulo();
+      const nomePlanejadora = normalizeText(sess.leaderName);
+      const podeEditarPrevisto = /PLANEJ|PROGRAMA/.test(normalizeText(sess.roleLabel)) &&
+        (/^CLAUDIA(?:\s|$)/.test(nomePlanejadora) || /^ANGELA(?:\s|$)/.test(nomePlanejadora));
+      if (podeEditarPrevisto) {
+        document.getElementById("painel-previsto-planejamento").classList.remove("hidden");
+        await loadPrevisoesContrato();
+      }
       if (!sess.podeDesligar) {
         const matched = matchLeaderOption(sess.leaderName);
         if (matched) document.getElementById("call-leader").value = matched;
@@ -571,6 +604,58 @@
 
       await loadFrequenciaDia();
     }
+
+    async function loadPrevisoesContrato() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient.from("efetivo_previsto_contratos").select("*");
+      if (error) {
+        document.getElementById("status-previstos-contrato").textContent = "A tabela de previsões ainda não está configurada no Supabase.";
+        console.error(error);
+        return;
+      }
+      previsoesContrato = data || [];
+      const contratos = [...new Set([...allColaboradores.map(contratoEfetivo).filter(Boolean), ...previsoesContrato.map(p => p.contrato).filter(Boolean)])].sort((a,b) => a.localeCompare(b, "pt-BR"));
+      const values = new Map(previsoesContrato.map(p => [`${normalizeCentroCusto(p.contrato)}|${normalizeTurn(p.turno)}`, p.efetivo_previsto]));
+      document.getElementById("lista-previstos-contrato").innerHTML = contratos.flatMap(contrato => ["1º", "2º", "3º"].map(turno => {
+        const key = `${normalizeCentroCusto(contrato)}|${normalizeTurn(turno)}`;
+        const value = values.has(key) ? values.get(key) : "";
+        return `<label class="rounded-xl border border-slate-200 p-2 text-[11px] font-bold text-[#003c49]">${escapeHtml(contrato)} · ${escapeHtml(turno)} turno
+          <input data-contrato-previsto="${escapeHtml(contrato)}" data-turno-previsto="${escapeHtml(turno)}" type="number" min="0" step="1" value="${value}" placeholder="Calculado pela escala" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-bold"></label>`;
+      })).join("");
+      document.getElementById("status-previstos-contrato").textContent = "Campos vazios continuam usando a previsão calculada pela escala.";
+    }
+
+    document.getElementById("btn-salvar-previstos").addEventListener("click", async () => {
+      const nome = normalizeText(session?.leaderName);
+      const permitido = /PLANEJ|PROGRAMA/.test(normalizeText(session?.roleLabel)) && (/^CLAUDIA(?:\s|$)/.test(nome) || /^ANGELA(?:\s|$)/.test(nome));
+      if (!permitido || !supabaseClient) return;
+      const rows = [...document.querySelectorAll("[data-contrato-previsto]")].map(input => ({
+        contrato: input.dataset.contratoPrevisto,
+        turno: normalizeTurn(input.dataset.turnoPrevisto),
+        efetivo_previsto: input.value === "" ? null : Math.max(0, Math.floor(Number(input.value))),
+        atualizado_por: session.leaderName,
+        updated_at: isoNow()
+      })).filter(row => row.efetivo_previsto !== null);
+      const btn = document.getElementById("btn-salvar-previstos");
+      btn.disabled = true;
+      try {
+        if (rows.length) {
+          const { error } = await supabaseClient.from("efetivo_previsto_contratos").upsert(rows, { onConflict: "contrato,turno" });
+          if (error) throw error;
+        }
+        const emptyKeys = [...document.querySelectorAll("[data-contrato-previsto]")].filter(input => input.value === "").map(input => ({ contrato: input.dataset.contratoPrevisto, turno: normalizeTurn(input.dataset.turnoPrevisto) }));
+        for (const row of emptyKeys) {
+          const { error } = await supabaseClient.from("efetivo_previsto_contratos").delete().eq("contrato", row.contrato).eq("turno", row.turno);
+          if (error) throw error;
+        }
+        await loadPrevisoesContrato();
+        toast("Previsão de efetivo salva.");
+      } catch (err) {
+        toast("Erro ao salvar previsão: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     document.getElementById("form-matricula").addEventListener("submit", async e => {
       e.preventDefault();
@@ -828,17 +913,10 @@
         if (rawSel === "FOL") rawSel = "FG";
         if (rawSel === "FO") rawSel = "AB";
         const selecionado = rawSel;
-
-        // TRAVA: se o registro salvo para esta data for Suspensão (SP)
-        const isSuspensoLock = reg?.codigo_apontado === "SP";
         const showObs = ["FT", "AT", "AB", "SP", "FA", "HE", "TR"].includes(selecionado);
 
         const anivBloqueadoBadge = anivInfo.ehAniversario && !anivInfo.elegivel
           ? `<span class="mt-1 inline-block rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-800" title="Sem direito à folga aniversário por falta injustificada nos últimos 180 dias">🎂 Aniversário (${escapeHtml(anivInfo.motivoBloqueio)})</span>`
-          : "";
-
-        const suspensoLockBadge = isSuspensoLock
-          ? `<span class="mt-1 inline-block rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">🔒 SUSPENSO (bloqueado até fim do período)</span>`
           : "";
 
         return `
@@ -853,7 +931,6 @@
                 <h3 class="mt-0.5 text-sm font-extrabold text-[#00252e]">${escapeHtml(c.nome)}</h3>
                 <p class="text-[11px] text-slate-500">${escapeHtml(c.funcao || "-")} · ${escapeHtml(normalizeTurn(c.turno))} Turno · ${escapeHtml(c.cc_atuacao || "-")}</p>
                 ${anivBloqueadoBadge}
-                ${suspensoLockBadge}
               </div>
               <div class="flex flex-col items-end gap-1.5">
                 ${prevBadgeMap[previsto] || ""}
@@ -883,14 +960,11 @@
                   <button type="button"
                     data-set-freq="${c.id}"
                     data-cod="${b.cod}"
-                    ${isSuspensoLock ? "disabled" : ""}
-                    title="${isSuspensoLock ? "Colaborador suspenso nesta data (preenchimento bloqueado)" : b.title}"
+                    title="${b.title}"
                     class="min-h-11 rounded-xl border text-xs font-extrabold transition ${
                       isSelected
                         ? b.active + " shadow-sm"
-                        : isSuspensoLock
-                          ? "border-slate-200 bg-slate-100 text-slate-400 opacity-50 cursor-not-allowed"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                     }">
                     ${b.label}
                   </button>
@@ -901,10 +975,9 @@
             <div class="${showObs ? "mt-2.5" : "hidden"}">
               <input type="text"
                 data-obs-colab="${c.id}"
-                ${isSuspensoLock ? "disabled" : ""}
                 value="${escapeHtml(reg?.observacao || (selecionado === "FA" && anivInfo.elegivel ? "Folga Aniversário automática (sem FT nos últimos 180 dias)" : ""))}"
                 placeholder="Observação (ex.: Atestado 2 dias, Suspensão 3 dias, cobertura área Pintura...)"
-                class="w-full rounded-xl border border-slate-300 ${isSuspensoLock ? "bg-slate-100 text-slate-500 cursor-not-allowed" : "bg-slate-50 text-slate-800"} px-3 py-2 text-xs font-semibold focus:border-[#00959e] focus:bg-white focus:outline-none">
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#00959e] focus:bg-white focus:outline-none">
             </div>
 
             <details class="mt-2 text-[11px] text-slate-500">
@@ -1130,12 +1203,6 @@
     const modalSusp = document.getElementById("modal-suspensao");
 
     function abrirModalSuspensao(colabId) {
-      const existing = registrosMap.get(colabId);
-      if (existing?.codigo_apontado === "SP") {
-        toast("Colaborador já possui suspensão registrada nesta data. Aguarde o término do período.", "error");
-        return;
-      }
-
       const colab = allColaboradores.find(c => c.id === colabId);
       if (!colab) return;
       document.getElementById("susp-colab-id").value = colab.id;
@@ -1212,18 +1279,13 @@
 
     async function registrarApontamento(colabId, codigo, obsOverride = null) {
       if (!supabaseClient) return;
-      const existing = registrosMap.get(colabId);
-      if (existing?.codigo_apontado === "SP") {
-        toast("Colaborador está em período de suspensão nesta data e não pode ser alterado.", "error");
-        return;
-      }
-
       const dataRef = document.getElementById("call-date").value || getTodaySaoPaulo();
       const colab = allColaboradores.find(c => c.id === colabId);
       if (!colab) return;
 
       const fts = faltas180Map.get(colabId) || [];
       const previsto = calcularStatusPrevisto(colab, dataRef, fts);
+      const existing = registrosMap.get(colabId);
       const observacao = obsOverride !== null ? obsOverride : (existing?.observacao || null);
 
       const payload = {
