@@ -1,11 +1,10 @@
 -- Execute no SQL Editor do Supabase para habilitar o quadro de efetivo previsto.
 create table if not exists public.efetivo_previsto_contratos (
   contrato text not null,
-  turno text not null check (turno in ('1º', '2º', '3º')),
   efetivo_previsto integer not null check (efetivo_previsto >= 0),
   atualizado_por text,
   updated_at timestamptz not null default now(),
-  primary key (contrato, turno)
+  primary key (contrato)
 );
 
 alter table public.efetivo_previsto_contratos enable row level security;

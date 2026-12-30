@@ -212,9 +212,9 @@
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-extrabold text-[#003c49]">Efetivo previsto por contrato</h2>
-          <p class="text-xs text-slate-500">Ajuste a previsão por contrato e turno. Total padrão do quadro: 607.</p>
+          <p class="text-xs text-slate-500">Informe o efetivo previsto para cada centro de custo cadastrado. O total padrão do quadro é 607.</p>
         </div>
-        <button id="btn-salvar-previstos" type="button" class="rounded-xl bg-[#003c49] px-4 py-2 text-xs font-extrabold text-white">Salvar previsões</button>
+        <button id="btn-salvar-previstos" type="button" class="rounded-xl bg-[#003c49] px-4 py-2 text-xs font-extrabold text-white">Salvar efetivo previsto</button>
       </div>
       <div id="lista-previstos-contrato" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
       <p id="status-previstos-contrato" class="mt-2 text-[11px] text-slate-500"></p>
@@ -395,6 +395,7 @@
     let faltas180Map = new Map();
     let session = null;
     let previsoesContrato = [];
+    let parametrosContratoPlanejamento = [];
 
     function toast(msg, type = "success") {
       const el = document.createElement("div");
@@ -607,22 +608,37 @@
 
     async function loadPrevisoesContrato() {
       if (!supabaseClient) return;
-      const { data, error } = await supabaseClient.from("efetivo_previsto_contratos").select("*");
-      if (error) {
-        document.getElementById("status-previstos-contrato").textContent = "A tabela de previsões ainda não está configurada no Supabase.";
-        console.error(error);
-        return;
-      }
-      previsoesContrato = data || [];
-      const contratos = [...new Set([...allColaboradores.map(contratoEfetivo).filter(Boolean), ...previsoesContrato.map(p => p.contrato).filter(Boolean)])].sort((a,b) => a.localeCompare(b, "pt-BR"));
-      const values = new Map(previsoesContrato.map(p => [`${normalizeCentroCusto(p.contrato)}|${normalizeTurn(p.turno)}`, p.efetivo_previsto]));
-      document.getElementById("lista-previstos-contrato").innerHTML = contratos.flatMap(contrato => ["1º", "2º", "3º"].map(turno => {
-        const key = `${normalizeCentroCusto(contrato)}|${normalizeTurn(turno)}`;
+      const [previstoRes, contratoRes] = await Promise.all([
+        supabaseClient.from("efetivo_previsto_contratos").select("*"),
+        supabaseClient.from("parametros_contrato").select("contrato")
+      ]);
+      parametrosContratoPlanejamento = contratoRes.data || [];
+      previsoesContrato = previstoRes.data || [];
+      const contratosFonte = [
+        ...parametrosContratoPlanejamento.map(p => String(p.contrato || "").trim()).filter(Boolean),
+        ...allColaboradores.map(contratoEfetivo).filter(Boolean),
+        ...previsoesContrato.map(p => p.contrato).filter(Boolean)
+      ];
+      const contratoMap = new Map();
+      contratosFonte.forEach(contrato => {
+        const key = normalizeCentroCusto(contrato);
+        if (key && !contratoMap.has(key)) contratoMap.set(key, contrato);
+      });
+      const contratos = [...contratoMap.values()].sort((a,b) => a.localeCompare(b, "pt-BR"));
+      const values = new Map(previsoesContrato.map(p => [normalizeCentroCusto(p.contrato), p.efetivo_previsto]));
+      document.getElementById("lista-previstos-contrato").innerHTML = contratos.map(contrato => {
+        const key = normalizeCentroCusto(contrato);
         const value = values.has(key) ? values.get(key) : "";
-        return `<label class="rounded-xl border border-slate-200 p-2 text-[11px] font-bold text-[#003c49]">${escapeHtml(contrato)} · ${escapeHtml(turno)} turno
-          <input data-contrato-previsto="${escapeHtml(contrato)}" data-turno-previsto="${escapeHtml(turno)}" type="number" min="0" step="1" value="${value}" placeholder="Calculado pela escala" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-bold"></label>`;
-      })).join("");
-      document.getElementById("status-previstos-contrato").textContent = "Campos vazios continuam usando a previsão calculada pela escala.";
+        return `<label class="rounded-xl border border-slate-200 p-3 text-xs font-bold text-[#003c49]">${escapeHtml(contrato)}
+          <span class="mt-2 block text-[10px] font-semibold text-slate-500">Efetivo previsto</span>
+          <input data-contrato-previsto="${escapeHtml(contrato)}" type="number" min="0" step="1" value="${value}" placeholder="Calculado pela escala" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm font-bold"></label>`;
+      }).join("");
+      const status = document.getElementById("status-previstos-contrato");
+      status.textContent = previstoRes.error
+        ? "Os centros de custo estão listados. Para salvar as previsões, configure a tabela indicada no arquivo SQL do projeto."
+        : "Informe um total por centro de custo. Campos vazios continuam calculados pela escala.";
+      if (contratoRes.error) console.error("Não foi possível ler os contratos cadastrados:", contratoRes.error);
+      if (previstoRes.error) console.error("Não foi possível ler as previsões salvas:", previstoRes.error);
     }
 
     document.getElementById("btn-salvar-previstos").addEventListener("click", async () => {
@@ -631,7 +647,6 @@
       if (!permitido || !supabaseClient) return;
       const rows = [...document.querySelectorAll("[data-contrato-previsto]")].map(input => ({
         contrato: input.dataset.contratoPrevisto,
-        turno: normalizeTurn(input.dataset.turnoPrevisto),
         efetivo_previsto: input.value === "" ? null : Math.max(0, Math.floor(Number(input.value))),
         atualizado_por: session.leaderName,
         updated_at: isoNow()
@@ -640,12 +655,12 @@
       btn.disabled = true;
       try {
         if (rows.length) {
-          const { error } = await supabaseClient.from("efetivo_previsto_contratos").upsert(rows, { onConflict: "contrato,turno" });
+          const { error } = await supabaseClient.from("efetivo_previsto_contratos").upsert(rows, { onConflict: "contrato" });
           if (error) throw error;
         }
-        const emptyKeys = [...document.querySelectorAll("[data-contrato-previsto]")].filter(input => input.value === "").map(input => ({ contrato: input.dataset.contratoPrevisto, turno: normalizeTurn(input.dataset.turnoPrevisto) }));
+        const emptyKeys = [...document.querySelectorAll("[data-contrato-previsto]")].filter(input => input.value === "").map(input => ({ contrato: input.dataset.contratoPrevisto }));
         for (const row of emptyKeys) {
-          const { error } = await supabaseClient.from("efetivo_previsto_contratos").delete().eq("contrato", row.contrato).eq("turno", row.turno);
+          const { error } = await supabaseClient.from("efetivo_previsto_contratos").delete().eq("contrato", row.contrato);
           if (error) throw error;
         }
         await loadPrevisoesContrato();
