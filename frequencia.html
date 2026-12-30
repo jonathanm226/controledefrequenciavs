@@ -637,7 +637,8 @@
           <div class="flex items-center justify-between gap-2"><span>${escapeHtml(contrato)}</span><span class="whitespace-nowrap text-[10px] text-slate-500">Total: <b data-previsto-total>${hasValue ? total : "—"}</b></span></div>
           <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">${turnos.map(turno => {
             const value = values.get(`${key}|${normalizeTurn(turno)}`) ?? "";
-            return `<label class="text-[10px] font-semibold text-slate-500">${escapeHtml(turno)} turno
+            const turnoLabel = turno === "Central" ? "Central" : `${turno} turno`;
+            return `<label class="whitespace-nowrap text-[10px] font-semibold text-slate-500">${escapeHtml(turnoLabel)}
               <input data-contrato-previsto="${escapeHtml(contrato)}" data-turno-previsto="${escapeHtml(turno)}" type="number" min="0" step="1" value="${value}" placeholder="Escala" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm font-bold text-[#003c49]"></label>`;
           }).join("")}</div>
         </div>`;
