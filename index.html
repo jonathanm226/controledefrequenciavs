@@ -1074,6 +1074,7 @@
 
         const previsoesTurno = previsoesContrato.filter(p => normalizeTurn(p.turno) === t);
         previsoesTurno.forEach(manual => {
+          if (normalizeText(manual.contrato) === "LIMPEZA TECNICA") return;
           const contratoKey = normalizeCentroCusto(manual.contrato);
           if (fContrato && normalizeCentroCusto(fContrato) !== contratoKey) return;
           previstos += Number(manual.efetivo_previsto || 0) * numDays - (previstosPorContrato.get(contratoKey) || 0);

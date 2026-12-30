@@ -621,7 +621,9 @@
         const key = normalizeCentroCusto(contrato);
         if (key && !contratoMap.has(key)) contratoMap.set(key, contrato);
       });
-      const contratos = [...contratoMap.values()].sort((a,b) => a.localeCompare(b, "pt-BR"));
+      const contratos = [...contratoMap.values()]
+        .filter(contrato => normalizeText(contrato) !== "LIMPEZA TECNICA")
+        .sort((a,b) => a.localeCompare(b, "pt-BR"));
       const values = new Map(previsoesContrato.map(p => [`${normalizeCentroCusto(p.contrato)}|${normalizeTurn(p.turno)}`, p.efetivo_previsto]));
       document.getElementById("lista-previstos-contrato").innerHTML = contratos.map(contrato => {
         const key = normalizeCentroCusto(contrato);
