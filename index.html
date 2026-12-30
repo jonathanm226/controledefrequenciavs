@@ -174,6 +174,10 @@
       </div>
 
       <div class="no-print flex flex-wrap items-center gap-2.5">
+        <button id="btn-atualizar-painel" type="button"
+          class="rounded-xl border border-[#00959e]/40 bg-[#00959e]/10 px-3.5 py-2 text-xs font-extrabold text-[#003c49] hover:bg-[#00959e]/20 transition">
+          ↻ Atualizar Painel
+        </button>
         <button id="export-pdf-btn" type="button"
           class="rounded-xl border border-[#e8621c]/40 bg-white px-3.5 py-2 text-xs font-extrabold text-[#e8621c] hover:bg-orange-50 transition shadow-xs">
           📄 Exportar PDF
@@ -647,6 +651,14 @@
             await loadBaseData();
             await loadPeriodData();
           })
+          .on("postgres_changes", { event: "*", schema: "public", table: "parametros_contrato" }, async () => {
+            await loadBaseData();
+            await loadPeriodData();
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "efetivo_previsto_contratos" }, async () => {
+            await loadBaseData();
+            await loadPeriodData();
+          })
           .subscribe();
       }
     });
@@ -840,6 +852,8 @@
         supabaseClient.from("efetivo_previsto_contratos").select("*")
       ]);
       if (colabRes.error) toast(colabRes.error.message, "error");
+      if (paramRes.error) toast(`Erro ao carregar contratos: ${paramRes.error.message}`, "error");
+      if (previstoRes.error) toast(`Erro ao carregar previsões: ${previstoRes.error.message}`, "error");
       colaboradores = colabRes.data || [];
       parametrosContrato = paramRes.data || [];
       previsoesContrato = previstoRes.data || [];
@@ -938,12 +952,13 @@
       dt180.setDate(dt180.getDate() - 180);
       const cutStartIso = toIsoDate(dt180);
 
-      const { data } = await supabaseClient
+      const { data, error } = await supabaseClient
         .from("registros_frequencia")
         .select("colaborador_id,data_referencia")
         .eq("codigo_apontado", "FT")
         .gte("data_referencia", cutStartIso)
         .lte("data_referencia", endIso);
+      if (error) throw error;
 
       faltas180Index = new Map();
       (data || []).forEach(row => {
@@ -955,32 +970,54 @@
 
     async function loadPeriodData() {
       if (!supabaseClient) return;
-      const today = getTodaySaoPaulo();
-      const startIso = document.getElementById("filter-date-start").value || today;
-      const endIso = document.getElementById("filter-date-end").value || startIso;
-      const dates = getDatesInRange(startIso, endIso);
+      try {
+        const today = getTodaySaoPaulo();
+        const startIso = document.getElementById("filter-date-start").value || today;
+        const endIso = document.getElementById("filter-date-end").value || startIso;
+        const dates = getDatesInRange(startIso, endIso);
 
-      document.getElementById("badge-dias-count").textContent =
-        dates.length === 1 ? "1 dia" : `${dates.length} dias`;
+        document.getElementById("badge-dias-count").textContent =
+          dates.length === 1 ? "1 dia" : `${dates.length} dias`;
 
-      const [regRes, envRes] = await Promise.all([
-        supabaseClient
-          .from("registros_frequencia")
-          .select("*")
-          .gte("data_referencia", startIso)
-          .lte("data_referencia", endIso),
-        supabaseClient
-          .from("envios_lideres")
-          .select("*")
-          .gte("data_referencia", startIso)
-          .lte("data_referencia", endIso),
-        loadFaltas180Janela(startIso, endIso)
-      ]);
+        const [regRes, envRes] = await Promise.all([
+          supabaseClient
+            .from("registros_frequencia")
+            .select("*")
+            .gte("data_referencia", startIso)
+            .lte("data_referencia", endIso),
+          supabaseClient
+            .from("envios_lideres")
+            .select("*")
+            .gte("data_referencia", startIso)
+            .lte("data_referencia", endIso),
+          loadFaltas180Janela(startIso, endIso)
+        ]);
 
-      registrosPeriodo = regRes.data || [];
-      enviosPeriodo = envRes.data || [];
-      renderDashboard();
+        if (regRes.error) throw regRes.error;
+        if (envRes.error) throw envRes.error;
+        registrosPeriodo = regRes.data || [];
+        enviosPeriodo = envRes.data || [];
+        renderDashboard();
+      } catch (err) {
+        console.error("Erro ao atualizar o dashboard:", err);
+        document.getElementById("tbody-absenteismo").innerHTML =
+          `<tr><td colspan="16" class="border border-slate-300 px-3 py-4 text-center font-bold text-rose-700">Erro ao carregar o quadro: ${escapeHtml(err.message || err)}</td></tr>`;
+        toast(`Erro ao atualizar painel: ${err.message || err}`, "error");
+      }
     }
+
+    document.getElementById("btn-atualizar-painel").addEventListener("click", async event => {
+      const btn = event.currentTarget;
+      btn.disabled = true;
+      btn.textContent = "Atualizando...";
+      try {
+        await loadBaseData();
+        await loadPeriodData();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ Atualizar Painel";
+      }
+    });
 
     function getFilteredColaboradores() {
       const fCentroCusto = document.getElementById("filter-contrato").value;
