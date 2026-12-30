@@ -212,7 +212,7 @@
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-extrabold text-[#003c49]">Efetivo previsto por contrato</h2>
-          <p class="text-xs text-slate-500">Informe o efetivo previsto para cada centro de custo cadastrado. O total padrão do quadro é 607.</p>
+          <p class="text-xs text-slate-500">Distribua a previsão de cada centro de custo entre os turnos. O total padrão do quadro é 607.</p>
         </div>
         <button id="btn-salvar-previstos" type="button" class="rounded-xl bg-[#003c49] px-4 py-2 text-xs font-extrabold text-white">Salvar efetivo previsto</button>
       </div>
@@ -625,21 +625,38 @@
         if (key && !contratoMap.has(key)) contratoMap.set(key, contrato);
       });
       const contratos = [...contratoMap.values()].sort((a,b) => a.localeCompare(b, "pt-BR"));
-      const values = new Map(previsoesContrato.map(p => [normalizeCentroCusto(p.contrato), p.efetivo_previsto]));
+      const values = new Map(previsoesContrato.map(p => [`${normalizeCentroCusto(p.contrato)}|${normalizeTurn(p.turno)}`, p.efetivo_previsto]));
       document.getElementById("lista-previstos-contrato").innerHTML = contratos.map(contrato => {
         const key = normalizeCentroCusto(contrato);
-        const value = values.has(key) ? values.get(key) : "";
-        return `<label class="rounded-xl border border-slate-200 p-3 text-xs font-bold text-[#003c49]">${escapeHtml(contrato)}
-          <span class="mt-2 block text-[10px] font-semibold text-slate-500">Efetivo previsto</span>
-          <input data-contrato-previsto="${escapeHtml(contrato)}" type="number" min="0" step="1" value="${value}" placeholder="Calculado pela escala" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm font-bold"></label>`;
+        const turnos = ["1º", "2º", "3º"];
+        const total = turnos.reduce((sum, turno) => sum + Number(values.get(`${key}|${normalizeTurn(turno)}`) || 0), 0);
+        const hasValue = turnos.some(turno => values.has(`${key}|${normalizeTurn(turno)}`));
+        return `<div data-previsto-card="${escapeHtml(contrato)}" class="rounded-xl border border-slate-200 p-3 text-xs font-bold text-[#003c49]">
+          <div class="flex items-center justify-between gap-2"><span>${escapeHtml(contrato)}</span><span class="whitespace-nowrap text-[10px] text-slate-500">Total: <b data-previsto-total>${hasValue ? total : "—"}</b></span></div>
+          <div class="mt-2 grid grid-cols-3 gap-2">${turnos.map(turno => {
+            const value = values.get(`${key}|${normalizeTurn(turno)}`) ?? "";
+            return `<label class="text-[10px] font-semibold text-slate-500">${escapeHtml(turno)} turno
+              <input data-contrato-previsto="${escapeHtml(contrato)}" data-turno-previsto="${escapeHtml(turno)}" type="number" min="0" step="1" value="${value}" placeholder="Escala" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm font-bold text-[#003c49]"></label>`;
+          }).join("")}</div>
+        </div>`;
       }).join("");
       const status = document.getElementById("status-previstos-contrato");
       status.textContent = previstoRes.error
         ? "Os centros de custo estão listados. Para salvar as previsões, configure a tabela indicada no arquivo SQL do projeto."
-        : "Informe um total por centro de custo. Campos vazios continuam calculados pela escala.";
+        : "Informe cada turno; campos vazios continuam calculados pela escala.";
       if (contratoRes.error) console.error("Não foi possível ler os contratos cadastrados:", contratoRes.error);
       if (previstoRes.error) console.error("Não foi possível ler as previsões salvas:", previstoRes.error);
     }
+
+    document.getElementById("lista-previstos-contrato").addEventListener("input", event => {
+      const input = event.target.closest("[data-contrato-previsto]");
+      if (!input) return;
+      const card = input.closest("[data-previsto-card]");
+      const fields = [...card.querySelectorAll("[data-contrato-previsto]")];
+      const filled = fields.filter(field => field.value !== "");
+      const total = filled.reduce((sum, field) => sum + Math.max(0, Math.floor(Number(field.value) || 0)), 0);
+      card.querySelector("[data-previsto-total]").textContent = filled.length ? total : "—";
+    });
 
     document.getElementById("btn-salvar-previstos").addEventListener("click", async () => {
       const nome = normalizeText(session?.leaderName);
@@ -647,6 +664,7 @@
       if (!permitido || !supabaseClient) return;
       const rows = [...document.querySelectorAll("[data-contrato-previsto]")].map(input => ({
         contrato: input.dataset.contratoPrevisto,
+        turno: normalizeTurn(input.dataset.turnoPrevisto),
         efetivo_previsto: input.value === "" ? null : Math.max(0, Math.floor(Number(input.value))),
         atualizado_por: session.leaderName,
         updated_at: isoNow()
@@ -655,12 +673,12 @@
       btn.disabled = true;
       try {
         if (rows.length) {
-          const { error } = await supabaseClient.from("efetivo_previsto_contratos").upsert(rows, { onConflict: "contrato" });
+          const { error } = await supabaseClient.from("efetivo_previsto_contratos").upsert(rows, { onConflict: "contrato,turno" });
           if (error) throw error;
         }
-        const emptyKeys = [...document.querySelectorAll("[data-contrato-previsto]")].filter(input => input.value === "").map(input => ({ contrato: input.dataset.contratoPrevisto }));
+        const emptyKeys = [...document.querySelectorAll("[data-contrato-previsto]")].filter(input => input.value === "").map(input => ({ contrato: input.dataset.contratoPrevisto, turno: normalizeTurn(input.dataset.turnoPrevisto) }));
         for (const row of emptyKeys) {
-          const { error } = await supabaseClient.from("efetivo_previsto_contratos").delete().eq("contrato", row.contrato);
+          const { error } = await supabaseClient.from("efetivo_previsto_contratos").delete().eq("contrato", row.contrato).eq("turno", row.turno);
           if (error) throw error;
         }
         await loadPrevisoesContrato();

@@ -1042,11 +1042,6 @@
 
         let folgas = 0, ferias = 0, he = 0, previstos = 0;
         const previstosPorContrato = new Map();
-        const ativosPorContrato = new Map();
-        colabsTurno.forEach(c => {
-          const key = normalizeCentroCusto(getColaboradorCentroCusto(c));
-          ativosPorContrato.set(key, (ativosPorContrato.get(key) || 0) + 1);
-        });
         let ft = 0, at = 0, ab = 0;
         const buckets = { funilaria: 0, prensas: 0, montagem: 0, pintura: 0, pintores: 0, operadores: 0, outros: 0 };
 
@@ -1076,6 +1071,13 @@
           });
         });
 
+        const previsoesTurno = previsoesContrato.filter(p => normalizeTurn(p.turno) === t);
+        previsoesTurno.forEach(manual => {
+          const contratoKey = normalizeCentroCusto(manual.contrato);
+          if (fContrato && normalizeCentroCusto(fContrato) !== contratoKey) return;
+          previstos += Number(manual.efetivo_previsto || 0) * numDays - (previstosPorContrato.get(contratoKey) || 0);
+        });
+
         const totalAbs = ft + at + ab;
         const pctAbs = previstos > 0 ? totalAbs / previstos : 0;
 
@@ -1089,7 +1091,6 @@
           he,
           previstos,
           previstosPorContrato,
-          ativosPorContrato,
           buckets,
           totalAbs,
           ft,
@@ -1098,34 +1099,6 @@
           pctAbs
         };
       });
-
-      if (previsoesContrato.length) {
-        previsoesContrato.forEach(manual => {
-          const contratoKey = normalizeCentroCusto(manual.contrato);
-          if (fContrato && normalizeCentroCusto(fContrato) !== contratoKey) return;
-          const totalManual = Math.max(0, Number(manual.efetivo_previsto || 0)) * numDays;
-          const pesos = linhasTurno.map(row => row.previstosPorContrato.get(contratoKey) || 0);
-          let totalPeso = pesos.reduce((sum, value) => sum + value, 0);
-          if (!totalPeso) {
-            pesos.splice(0, pesos.length, ...linhasTurno.map(row => row.ativosPorContrato.get(contratoKey) || 0));
-            totalPeso = pesos.reduce((sum, value) => sum + value, 0);
-          }
-          if (!totalPeso) {
-            pesos.splice(0, pesos.length, ...linhasTurno.map(() => 1));
-            totalPeso = pesos.length;
-          }
-          const partes = pesos.map((peso, idx) => {
-            const ideal = totalManual * peso / totalPeso;
-            return { idx, value: Math.floor(ideal), remainder: ideal - Math.floor(ideal) };
-          });
-          let sobrando = totalManual - partes.reduce((sum, parte) => sum + parte.value, 0);
-          partes.slice().sort((a, b) => b.remainder - a.remainder).slice(0, sobrando).forEach(parte => partes[parte.idx].value++);
-          linhasTurno.forEach((row, idx) => {
-            const baseContrato = row.previstosPorContrato.get(contratoKey) || 0;
-            row.previstos += partes[idx].value - baseContrato;
-          });
-        });
-      }
 
       if (!previsoesContrato.length && !fContrato) {
         const totalEscala = linhasTurno.reduce((sum, row) => sum + row.previstos, 0);
