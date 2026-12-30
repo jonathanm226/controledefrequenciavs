@@ -1464,38 +1464,52 @@
         const sheetName = workbook.SheetNames.includes("Planilha1") ? "Planilha1" : workbook.SheetNames[0];
         const rowsMatrix = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: null });
 
-        let headerIdx = rowsMatrix.findIndex(r =>
+        const headerIdx = rowsMatrix.findIndex(r =>
           Array.isArray(r) &&
-          r.some(c => String(c || "").trim() === "ID") &&
-          r.some(c => String(c || "").trim().toLowerCase().includes("nome"))
+          r.some(c => normalizeText(c) === "ID") &&
+          r.some(c => normalizeText(c).includes("NOME"))
         );
-        if (headerIdx === -1) headerIdx = 1;
+        if (headerIdx < 0) {
+          toast("Não encontrei o cabeçalho. A planilha precisa ter as colunas ID e Nome.", "error");
+          return;
+        }
 
         const headers = rowsMatrix[headerIdx].map(h => String(h || "").trim());
-        const idxOf = label => headers.findIndex(h => h.toLowerCase() === label.toLowerCase());
+        const idxOf = label => headers.findIndex(h => normalizeText(h) === normalizeText(label));
 
         const iId = idxOf("ID");
-        const iNome = idxOf("Nome do Funcionário");
-        const iNasc = headers.findIndex(h => h.toLowerCase().includes("nascimento"));
-        const iCcOi = headers.findIndex(h => h.toLowerCase().includes("c.custo"));
+        const iNome = headers.findIndex(h => normalizeText(h).includes("NOME"));
+        const iNasc = headers.findIndex(h => normalizeText(h).includes("NASCIMENTO"));
+        const iCcOi = headers.findIndex(h => normalizeText(h).includes("C.CUSTO"));
         const iCcNomeExact = idxOf("Centro de Custo");
-        const iCcNome = iCcNomeExact >= 0 ? iCcNomeExact : headers.findIndex(h => h.toLowerCase().includes("centro de custo"));
+        const iCcNome = iCcNomeExact >= 0 ? iCcNomeExact : headers.findIndex(h => normalizeText(h).includes("CENTRO DE CUSTO"));
         const iFuncao = idxOf("Função");
         const iAdm = idxOf("Dt. Admissão");
         const iSit = idxOf("Situação");
-        const iMotivoDeslig = headers.findIndex(h => h.toLowerCase().includes("motivo desligamento"));
-        const iDataDeslig = headers.findIndex(h => h.toLowerCase().includes("data desligamento"));
+        const iMotivoDeslig = headers.findIndex(h => normalizeText(h).includes("MOTIVO DESLIGAMENTO"));
+        const iDataDeslig = headers.findIndex(h => normalizeText(h).includes("DATA DESLIGAMENTO"));
         const iStel = idxOf("ID STELLANTIS");
         const iGen = idxOf("Genero");
-        const iTurno = idxOf("Turno");
-        const iLider = idxOf("Lider");
-        const iFolga = headers.findIndex(h => h.toLowerCase().includes("ultima folga"));
+        const iTurno = headers.findIndex(h => normalizeText(h).includes("TURNO"));
+        const iLider = headers.findIndex(h => normalizeText(h).includes("LIDER"));
+        const iFolga = headers.findIndex(h => normalizeText(h).includes("ULTIMA FOLGA"));
         const iDTrab = idxOf("D.Trabalho");
         const iDFolga = idxOf("D.folga");
         const iDSem = idxOf("D.Semana");
-        const iFerias = idxOf("férias");
-        const iDiasFerias = idxOf("dias férias");
+        const iFerias = headers.findIndex(h => normalizeText(h) === "FERIAS");
+        const iDiasFerias = headers.findIndex(h => normalizeText(h).includes("DIAS FERIAS"));
         const iCC = idxOf("CC atuação");
+
+        const faltando = [];
+        if (iId < 0) faltando.push("ID");
+        if (iNome < 0) faltando.push("Nome");
+        if (iTurno < 0) faltando.push("Turno");
+        if (iLider < 0) faltando.push("Líder");
+        if (iCcNome < 0 && iCcOi < 0) faltando.push("Centro de Custo ou C.Custo");
+        if (faltando.length) {
+          toast(`Cabeçalhos obrigatórios ausentes: ${faltando.join(", ")}. Nenhum dado foi importado.`, "error");
+          return;
+        }
 
         const payloadMap = new Map();
         for (let r = headerIdx + 1; r < rowsMatrix.length; r++) {
