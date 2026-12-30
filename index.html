@@ -343,7 +343,7 @@
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold uppercase tracking-wide text-[#003c49]">Quadro Consolidado de Absenteísmo por Turno e Frente</h2>
-            <p class="text-xs text-slate-500">Cálculo automático combinando escala 4x2/5x2, férias, folga aniversário (regra 180 dias) e apontamentos dos líderes</p>
+            <p class="text-xs text-slate-500">MO Contratual: imputação por contrato e turno. MO Prevista: colaboradores escalados para o período.</p>
           </div>
           <!-- SELETOR INTERATIVO DE PERÍODO NO TOPO DO QUADRO -->
           <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#00959e]/40 bg-[#00959e]/10 px-3 py-1.5 text-xs font-extrabold text-[#003c49]">
@@ -556,7 +556,6 @@
     let registrosPeriodo = [];
     let registrosMes = [];
     let enviosPeriodo = [];
-    let parametrosContrato = [];
     let previsoesContrato = [];
     let faltas180Index = new Map();
     let chartAreasInstance = null;
@@ -578,14 +577,6 @@
       const d = document.createElement("div");
       d.textContent = v == null ? "" : String(v);
       return d.innerHTML;
-    }
-
-    function normalizeText(value) {
-      return String(value || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toUpperCase()
-        .trim();
     }
 
     function formatPct(val) {
@@ -854,16 +845,13 @@
 
     async function loadBaseData() {
       if (!supabaseClient) return;
-      const [colabRes, paramRes, previstoRes] = await Promise.all([
+      const [colabRes, previstoRes] = await Promise.all([
         supabaseClient.from("colaboradores").select("*").eq("situacao", "ATIVO").order("nome"),
-        supabaseClient.from("parametros_contrato").select("*"),
         supabaseClient.from("efetivo_previsto_contratos").select("*")
       ]);
       if (colabRes.error) toast(colabRes.error.message, "error");
-      if (paramRes.error) toast(`Erro ao carregar contratos: ${paramRes.error.message}`, "error");
       if (previstoRes.error) toast(`Erro ao carregar previsões: ${previstoRes.error.message}`, "error");
       colaboradores = colabRes.data || [];
-      parametrosContrato = paramRes.data || [];
       previsoesContrato = previstoRes.data || [];
       populateFilterSelects();
     }
@@ -1079,15 +1067,15 @@
       const turnos = ["1º", "2º", "3º", "CENTRAL"];
       const linhasTurno = turnos.map(t => {
         const colabsTurno = list.filter(c => normalizeTurn(c.turno) === t);
-        const moContratualBase = parametrosContrato
+        const moContratualBase = previsoesContrato
+          .filter(p => normalizeCentroCusto(p.contrato) !== normalizeCentroCusto("Limpeza Técnica"))
           .filter(p => (!fContrato || normalizeCentroCusto(p.contrato) === normalizeCentroCusto(fContrato)) && normalizeTurn(p.turno) === t)
-          .reduce((acc, p) => acc + Number(p.mo_contratual || 0), 0);
+          .reduce((acc, p) => acc + Number(p.efetivo_previsto || 0), 0);
 
         const moAtivaBase = colabsTurno.length;
         const deltaMo = moAtivaBase - moContratualBase;
 
         let folgas = 0, ferias = 0, he = 0, previstos = 0;
-        const previstosPorContrato = new Map();
         let ft = 0, at = 0, ab = 0;
         const buckets = { funilaria: 0, prensas: 0, montagem: 0, pintura: 0, pintores: 0, operadores: 0, outros: 0 };
 
@@ -1103,9 +1091,6 @@
               he++;
             } else {
               previstos++;
-              const contratoColab = getColaboradorCentroCusto(c);
-              const contratoKey = normalizeCentroCusto(contratoColab);
-              previstosPorContrato.set(contratoKey, (previstosPorContrato.get(contratoKey) || 0) + 1);
               if (st === "FT" || st === "AT" || st === "AB") {
                 if (st === "FT") ft++;
                 if (st === "AT") at++;
@@ -1115,14 +1100,6 @@
               }
             }
           });
-        });
-
-        const previsoesTurno = previsoesContrato.filter(p => normalizeTurn(p.turno) === t);
-        previsoesTurno.forEach(manual => {
-          if (normalizeText(manual.contrato) === "LIMPEZA TECNICA") return;
-          const contratoKey = normalizeCentroCusto(manual.contrato);
-          if (fContrato && normalizeCentroCusto(fContrato) !== contratoKey) return;
-          previstos += Number(manual.efetivo_previsto || 0) * numDays - (previstosPorContrato.get(contratoKey) || 0);
         });
 
         const totalAbs = ft + at + ab;
@@ -1137,7 +1114,6 @@
           ferias,
           he,
           previstos,
-          previstosPorContrato,
           buckets,
           totalAbs,
           ft,
