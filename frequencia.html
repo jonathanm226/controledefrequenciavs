@@ -191,6 +191,7 @@
             <option value="1º">1º Turno</option>
             <option value="2º">2º Turno</option>
             <option value="3º">3º Turno</option>
+            <option value="CENTRAL">Central</option>
           </select>
         </label>
         <label class="text-xs font-bold text-slate-600">Buscar Colaborador
@@ -303,6 +304,7 @@
             <option value="1º">1º Turno</option>
             <option value="2º">2º Turno</option>
             <option value="3º">3º Turno</option>
+            <option value="CENTRAL">Central</option>
           </select>
         </label>
 
@@ -628,12 +630,12 @@
       const values = new Map(previsoesContrato.map(p => [`${normalizeCentroCusto(p.contrato)}|${normalizeTurn(p.turno)}`, p.efetivo_previsto]));
       document.getElementById("lista-previstos-contrato").innerHTML = contratos.map(contrato => {
         const key = normalizeCentroCusto(contrato);
-        const turnos = ["1º", "2º", "3º"];
+        const turnos = ["1º", "2º", "3º", "Central"];
         const total = turnos.reduce((sum, turno) => sum + Number(values.get(`${key}|${normalizeTurn(turno)}`) || 0), 0);
         const hasValue = turnos.some(turno => values.has(`${key}|${normalizeTurn(turno)}`));
         return `<div data-previsto-card="${escapeHtml(contrato)}" class="rounded-xl border border-slate-200 p-3 text-xs font-bold text-[#003c49]">
           <div class="flex items-center justify-between gap-2"><span>${escapeHtml(contrato)}</span><span class="whitespace-nowrap text-[10px] text-slate-500">Total: <b data-previsto-total>${hasValue ? total : "—"}</b></span></div>
-          <div class="mt-2 grid grid-cols-3 gap-2">${turnos.map(turno => {
+          <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">${turnos.map(turno => {
             const value = values.get(`${key}|${normalizeTurn(turno)}`) ?? "";
             return `<label class="text-[10px] font-semibold text-slate-500">${escapeHtml(turno)} turno
               <input data-contrato-previsto="${escapeHtml(contrato)}" data-turno-previsto="${escapeHtml(turno)}" type="number" min="0" step="1" value="${value}" placeholder="Escala" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm font-bold text-[#003c49]"></label>`;

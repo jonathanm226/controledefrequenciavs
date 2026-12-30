@@ -3,7 +3,7 @@
 -- Os nomes dos contratos são carregados de parametros_contrato.
 create table if not exists public.efetivo_previsto_contratos (
   contrato text not null,
-  turno text not null check (turno in ('1º', '2º', '3º')),
+  turno text not null check (turno in ('1º', '2º', '3º', 'CENTRAL')),
   efetivo_previsto integer not null check (efetivo_previsto >= 0),
   atualizado_por text,
   updated_at timestamptz not null default now(),
@@ -33,7 +33,7 @@ $$;
 alter table public.efetivo_previsto_contratos
   drop constraint if exists efetivo_previsto_contratos_turno_check;
 alter table public.efetivo_previsto_contratos
-  add constraint efetivo_previsto_contratos_turno_check check (turno in ('1º', '2º', '3º'));
+  add constraint efetivo_previsto_contratos_turno_check check (turno in ('1º', '2º', '3º', 'CENTRAL'));
 
 comment on table public.efetivo_previsto_contratos is
   'Efetivo previsto imputado manualmente por contrato/centro de custo.';

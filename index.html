@@ -236,6 +236,7 @@
             <option value="1º">1º Turno</option>
             <option value="2º">2º Turno</option>
             <option value="3º">3º Turno</option>
+            <option value="CENTRAL">Central</option>
           </select>
         </label>
 
@@ -1030,7 +1031,7 @@
       document.getElementById("th-mo-prevista").textContent =
         numDays === 1 ? "MO Prev. DIA" : "MO Prev. PERÍODO";
 
-      const turnos = ["1º", "2º", "3º"];
+      const turnos = ["1º", "2º", "3º", "CENTRAL"];
       const linhasTurno = turnos.map(t => {
         const colabsTurno = list.filter(c => normalizeTurn(c.turno) === t);
         const moContratualBase = parametrosContrato
@@ -1082,7 +1083,7 @@
         const pctAbs = previstos > 0 ? totalAbs / previstos : 0;
 
         return {
-          turno: `${t} Turno`,
+          turno: t === "CENTRAL" ? "Central" : `${t} Turno`,
           moContratual: moContratualBase,
           moAtiva: moAtivaBase,
           deltaMo,
